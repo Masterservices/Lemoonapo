@@ -1,0 +1,53 @@
+{
+  "_lire": "Prix en USD, NON VÉRIFIÉS (replicate.com est bloqué depuis le conteneur). Avant le premier appel réel : ouvrir la page du modèle, corriger prix_usd, durees et les noms de champs, puis mettre verifie à true. replicate.mjs refuse d'appeler un modèle non vérifié.",
+  "image": {
+    "flux-pro": {
+      "slug": "black-forest-labs/flux-1.1-pro",
+      "role": "image clé (première image de la vidéo)",
+      "prix_usd": 0.04,
+      "unite": "image",
+      "verifie": false,
+      "entree": { "prompt": "{prompt}", "aspect_ratio": "{ratio}", "output_format": "png" },
+      "negatif_dans_prompt": true
+    }
+  },
+  "video": {
+    "kling-std": {
+      "slug": "kwaivgi/kling-v2.1",
+      "role": "exploration : beaucoup de variantes à bas coût",
+      "prix_usd": 0.05,
+      "unite": "seconde",
+      "verifie": false,
+      "durees": [5, 10],
+      "entree": { "prompt": "{prompt}", "negative_prompt": "{negatif}", "start_image": "{image}", "duration": "{duree}", "mode": "standard" }
+    },
+    "kling-pro": {
+      "slug": "kwaivgi/kling-v2.1",
+      "role": "version finale du meilleur plan",
+      "prix_usd": 0.09,
+      "unite": "seconde",
+      "verifie": false,
+      "durees": [5, 10],
+      "entree": { "prompt": "{prompt}", "negative_prompt": "{negatif}", "start_image": "{image}", "duration": "{duree}", "mode": "pro" }
+    },
+    "seedance-pro": {
+      "slug": "bytedance/seedance-1-pro",
+      "role": "comparaison : bon suivi des mouvements de caméra",
+      "prix_usd": 0.06,
+      "unite": "seconde",
+      "verifie": false,
+      "durees": [5, 10],
+      "entree": { "prompt": "{prompt}", "image": "{image}", "duration": "{duree}", "aspect_ratio": "{ratio}", "resolution": "1080p", "camera_fixed": false },
+      "negatif_dans_prompt": true
+    },
+    "veo-fast": {
+      "slug": "google/veo-3-fast",
+      "role": "contrôle haut de gamme, à utiliser en dernier",
+      "prix_usd": 0.15,
+      "unite": "seconde",
+      "verifie": false,
+      "durees": [8],
+      "entree": { "prompt": "{prompt}", "negative_prompt": "{negatif}", "image": "{image}", "resolution": "1080p" }
+    }
+  }
+}

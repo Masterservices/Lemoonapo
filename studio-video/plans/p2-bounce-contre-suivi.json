@@ -1,0 +1,37 @@
+{
+  "id": "p2-bounce-contre-suivi",
+  "but": "Même tenue, même caméra que P1. Seule la couche mouvement change : un pas de danse urbaine (bounce step).",
+  "format": { "ratio": "9:16", "duree_s": 5, "bpm": 92, "comptes": "1 à 8" },
+  "couches": {
+    "personnage": {
+      "ref": "atelier:tenues-urbaines-automne:V-001#personnage",
+      "prompt": "an adult woman, 34 years old, mature adult face and adult body proportions, relaxed playful expression",
+      "negatif": ["child", "teenager", "minor", "childlike face or body", "oversized head", "shrunken adult proportions"]
+    },
+    "tenue": {
+      "ref": "atelier:tenues-urbaines-automne:V-001",
+      "prompt": "open sand cotton gabardine trench coat, mid-calf length, double-breasted with six horn buttons, wide notched lapels, shoulder tabs, belt tied loosely at the back; fine cream merino crew-neck knit, front hem tucked; high-waisted ink-navy tapered wool trousers, pressed crease, ankle length; ink leather loafers, 3 cm block heel; matte natural fabric texture, realistic drape and weight",
+      "negatif": ["floating trench hem", "coat merging into trousers", "visible logos", "extra buttons", "color shift of the trench"]
+    },
+    "mouvement": {
+      "ref": "cadence:danse-urbaine:D-001",
+      "prompt": "she dances an urban bounce step forward-right, 8 counts at 92 bpm: short alternating steps, soft knees, a continuous elastic bounce of the chest and pelvis on every weight change, feet never really leave the floor, shoulders free, small opposite arm swings, gaze horizontal rising slightly; the open trench swings and settles with each bounce",
+      "negatif": ["jumping", "hopping", "locked knees", "rolling hips", "looking at the feet", "sliding feet"]
+    },
+    "camera": {
+      "ref": "travelling:travellings:C-019",
+      "prompt": "smooth backward tracking shot: the camera moves back at the same speed as she advances, constant full-body framing with the feet visible, chest-height camera, stable horizon",
+      "negatif": ["camera shake", "sudden zoom", "cut", "tilted horizon", "subject drifting out of frame"]
+    },
+    "decor": {
+      "ref": "libre:studio-neutre",
+      "prompt": "neutral light-grey studio floor and seamless backdrop, side lighting from camera left so the steps cast a readable shadow, muted earth-and-ink palette, photorealistic",
+      "negatif": ["busy background", "text", "watermark", "extra people"]
+    }
+  },
+  "controles": {
+    "charniere": ["genou", "hanche", "coude"],
+    "a_verifier": "Le rebond se voit sur les deux jambes. Le trench ne traverse pas les jambes. Les comptes 1 à 8 tiennent en 5 s."
+  },
+  "lemoon": { "produits": ["trench-sable", "maille-creme", "pantalon-encre"], "createur": "c-ines" }
+}

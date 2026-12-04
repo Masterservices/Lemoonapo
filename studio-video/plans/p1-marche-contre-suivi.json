@@ -1,0 +1,37 @@
+{
+  "id": "p1-marche-contre-suivi",
+  "but": "Montrer le trench V-001 en mouvement, de face, pendant une marche. Plan d'essai n°1, le plus simple.",
+  "format": { "ratio": "9:16", "duree_s": 5, "bpm": 90, "comptes": "1 à 8" },
+  "couches": {
+    "personnage": {
+      "ref": "atelier:tenues-urbaines-automne:V-001#personnage",
+      "prompt": "an adult woman, 34 years old, mature adult face and adult body proportions, calm confident expression",
+      "negatif": ["child", "teenager", "minor", "childlike face or body", "oversized head", "shrunken adult proportions"]
+    },
+    "tenue": {
+      "ref": "atelier:tenues-urbaines-automne:V-001",
+      "prompt": "open sand cotton gabardine trench coat, mid-calf length, double-breasted with six horn buttons, wide notched lapels, shoulder tabs, belt tied loosely at the back; fine cream merino crew-neck knit, front hem tucked; high-waisted ink-navy tapered wool trousers, pressed crease, ankle length; cognac grained-leather tote on the shoulder; ink leather loafers, 3 cm block heel; matte natural fabric texture, realistic drape and weight",
+      "negatif": ["floating trench hem", "coat merging into trousers", "visible logos", "extra buttons", "color shift of the trench"]
+    },
+    "mouvement": {
+      "ref": "anima:demarche-et-foulee:D-001",
+      "prompt": "she walks toward the camera with a neutral, regular urban walk at 90 bpm, heel strike first, knee slightly bent at impact, light contralateral hip rotation, arms swinging naturally, the trench hem swings with each step",
+      "negatif": ["sliding feet", "moonwalk", "stiff legs", "jerky motion"]
+    },
+    "camera": {
+      "ref": "travelling:travellings:C-019",
+      "prompt": "smooth backward tracking shot: the camera moves back at the same speed as she walks forward, constant full-body framing, eye-level, 50 mm lens look, stable horizon",
+      "negatif": ["camera shake", "sudden zoom", "cut", "tilted horizon", "subject drifting out of frame"]
+    },
+    "decor": {
+      "ref": "libre:studio-neutre",
+      "prompt": "neutral light-grey studio floor and seamless backdrop, low raking soft light from camera left, long soft shadows, muted earth-and-ink palette, photorealistic",
+      "negatif": ["busy background", "text", "watermark", "extra people"]
+    }
+  },
+  "controles": {
+    "charniere": ["coude", "genou", "epaule"],
+    "a_verifier": "Le bas du trench bouge avec le pas. Les manches ne fusionnent pas avec le buste au coude."
+  },
+  "lemoon": { "produits": ["trench-sable", "maille-creme", "pantalon-encre"], "createur": "c-ines" }
+}

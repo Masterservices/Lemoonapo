@@ -1,0 +1,37 @@
+{
+  "id": "p3-bounce-orbite",
+  "but": "Même tenue, même pas que P2 mais sur place. Seule la caméra change : un cercle autour du sujet pour voir le vêtement de tous les côtés (face, profil, dos).",
+  "format": { "ratio": "9:16", "duree_s": 5, "bpm": 92, "comptes": "1 à 8" },
+  "couches": {
+    "personnage": {
+      "ref": "atelier:tenues-urbaines-automne:V-001#personnage",
+      "prompt": "an adult woman, 34 years old, mature adult face and adult body proportions, relaxed playful expression",
+      "negatif": ["child", "teenager", "minor", "childlike face or body", "oversized head", "shrunken adult proportions"]
+    },
+    "tenue": {
+      "ref": "atelier:tenues-urbaines-automne:V-001",
+      "prompt": "open sand cotton gabardine trench coat, mid-calf length, double-breasted with six horn buttons, wide notched lapels, shoulder tabs, back storm flap, belt tied loosely at the back; fine cream merino crew-neck knit; high-waisted ink-navy tapered wool trousers, pressed crease, ankle length; ink leather loafers, 3 cm block heel; matte natural fabric texture, realistic drape and weight",
+      "negatif": ["floating trench hem", "coat merging into trousers", "visible logos", "extra buttons", "back of the coat different from the front"]
+    },
+    "mouvement": {
+      "ref": "cadence:danse-urbaine:D-001#amplitude-reduite",
+      "prompt": "she does a small urban bounce step on the spot, 8 counts at 92 bpm, soft knees, elastic bounce of the chest and pelvis, shoulders free, arms relaxed",
+      "negatif": ["jumping", "walking away", "locked knees", "spinning"]
+    },
+    "camera": {
+      "ref": "travelling:travellings:C-021",
+      "prompt": "slow smooth orbit around her, full 360 degrees in 5 seconds at constant speed and constant distance, full-body framing, eye-level, she stays centered",
+      "negatif": ["camera shake", "zoom", "cut", "tilted horizon", "subject rotating instead of the camera", "identity change when seen from the back"]
+    },
+    "decor": {
+      "ref": "libre:studio-neutre",
+      "prompt": "neutral light-grey studio floor and seamless backdrop, soft even key light, muted earth-and-ink palette, photorealistic",
+      "negatif": ["busy background", "text", "watermark", "extra people"]
+    }
+  },
+  "controles": {
+    "charniere": ["epaule", "coude", "hanche"],
+    "a_verifier": "Le dos du trench (empiècement, ceinture nouée) reste cohérent. Le visage reste le même après le tour."
+  },
+  "lemoon": { "produits": ["trench-sable", "maille-creme", "pantalon-encre"], "createur": "c-ines" }
+}
