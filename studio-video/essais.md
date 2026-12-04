@@ -26,9 +26,17 @@ Mesures :
 | Mesure | Valeur |
 |---|---|
 | Coût par seconde gardée | 0 USD (calcul local) |
-| Temps machine | construction + tissu ≈ 1 min ; aperçu 540 × 960 ≈ 18 min ; final 1080 × 1920 : voir ci-dessous |
+| Temps machine (4 cœurs CPU) | construction + tissu ≈ 1 min ; aperçu 540 × 960 ≈ 18 min ; final 1080 × 1920 (16 échantillons, flou de bouger) ≈ 1 h 30, soit ≈ 43 s par image |
 | Temps humain | élevé pour ce premier plan : écrire les fonctions de la tenue, de la marche et de la caméra |
 | Taux de rejet | 0 (le rendu est déterministe : même plan, même vidéo) |
+
+Contrôle du rendu final (planche de 8 images et gros plan de l'image 60) :
+
+1. Vidéo : 1080 × 1920, 125 images, 25 i/s, sans erreur de rendu. Tags identiques à l'aperçu.
+2. Le tissu ne saute pas d'une image à l'autre. La marche reste régulière.
+3. Défaut : sous le haut du trench, on voit encore la forme du buste.
+4. Défaut : le bord avant du col a de petites dents.
+5. Ces deux défauts entrent déjà dans les notes « Fidélité » (3) et « Réalisme » (2). La note reste 3,54.
 
 Leçons pour la méthode :
 
