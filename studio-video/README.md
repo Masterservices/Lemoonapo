@@ -98,7 +98,7 @@ Sorties dans `studio-video/sorties/<id>/blender/<qualité>/` : la vidéo `<id>.m
 | Personnage | V-001#personnage | `Avatar` | Maillage MakeHuman, femme adulte (25 ans, trois origines à 1/3), squelette de 53 os, poids de peau. |
 | Tenue | Atelier V-001 | `tenue_v001` | Les vêtements réutilisent les sommets de l'avatar : pantalon fuselé, maille, mocassins, haut du trench, ceinture. Revers crantés et col rabattu. La jupe du trench est un tissu simulé, épinglé de la taille aux hanches. |
 | Mouvement | Anima D-001 | `marche_anima_d001` | Marche procédurale : attaque talon, déroulé, poussée ; jambes en IK ; bassin à la hauteur qui garde la jambe d'appui presque tendue ; rotation du bassin, contre-rotation des épaules, balancier des bras. |
-| Mouvement | Cadence D-001 | `bounce_cadence_d001` | Bounce step, 8 comptes, en avant-droite (12°) : un pas de 16 cm par compte, pied au ras du sol ; genoux souples ; rebond de 3 cm du bassin et du buste, en bas sur chaque compte ; poids sur le pied qui se pose ; épaules libres ; bras pliés en balancier opposé ; regard qui monte de 5°. |
+| Mouvement | Cadence D-001 | `bounce_cadence_d001` | Bounce step, 8 comptes, en avant-droite (12°) : un pas de 16 cm par compte, pied au ras du sol ; genoux souples ; rebond de 5 cm du bassin et du buste, en bas sur chaque compte ; poids sur le pied qui se pose ; épaules libres ; bras pliés en balancier opposé ; regard qui monte de 5°. |
 | Caméra | Travelling C-019, C-021 | `camera_c019`, `camera_c021` | C-019 : la caméra recule à la vitesse du sujet (50 mm, 3,35 m, 1,40 m de haut, plongée 7°). Si le trajet part en diagonale, elle glisse aussi de côté. |
 | Décor | libre:studio-neutre | `studio` | Cyclorama gris, trois lumières douces qui suivent le sujet. |
 

@@ -951,7 +951,7 @@ def bounce_cadence_d001(av, arm, scene, bpm):
     appui = 0.72                       # part du cycle où le pied est au sol
     pose_avant, decolle = 12.0, 22.0   # tangage du pied : posé sur l'avant du pied, talon levé avant de glisser
     levee = 0.018                      # le pied rase le sol : pas de saut
-    descente, rebond = 0.03, 0.03      # genoux souples : bassin 3 cm plus bas qu'à la marche, rebond de 3 cm
+    descente, rebond = 0.03, 0.05      # genoux souples : bassin 3 cm plus bas qu'à la marche, rebond de 5 cm (visible)
 
     pbs, b = arm.pose.bones, arm.data.bones
     hanche, genou = b["thigh_l"].head_local, b["calf_l"].head_local
@@ -1026,27 +1026,27 @@ def bounce_cadence_d001(av, arm, scene, bpm):
             rot_os(pbs[f"ball_{cote}"], q_axe((1, 0, 0), -max(0.0, tangage)))
             pbs[f"ball_{cote}"].keyframe_insert("rotation_quaternion", frame=f)
         # Bassin : rebond, poids sur le pied d'appui, petite rotation vers le pas ; la hanche libre descend à peine.
-        lacet = -3.0 * math.cos(2 * math.pi * u)
+        lacet = -4.0 * math.cos(2 * math.pi * u)
         loc_os(pbs["pelvis"], (balan(t), 0, bassin[f]))
         rot_os(pbs["pelvis"], q_axe((0, 0, 1), lacet) @ q_axe((0, 1, 0), -1.5 * math.sin(2 * math.pi * u)))
         # Buste : un peu en avant, il plonge sur chaque compte (rebond élastique) ; épaules en contre-rotation.
         rot_os(pbs["spine_01"], q_axe((1, 0, 0), 2.0))
-        rot_os(pbs["spine_02"], q_axe((0, 0, 1), -1.2 * lacet) @ q_axe((1, 0, 0), 1.0 + 2.5 * d))
-        rot_os(pbs["spine_03"], q_axe((0, 0, 1), -0.6 * lacet) @ q_axe((1, 0, 0), 1.0 + 2.0 * d))
-        # Tête : compense le buste (regard horizontal) et monte de 5° sur les 8 comptes.
+        rot_os(pbs["spine_02"], q_axe((0, 0, 1), -1.2 * lacet) @ q_axe((1, 0, 0), 1.0 + 4.0 * d))
+        rot_os(pbs["spine_03"], q_axe((0, 0, 1), -0.6 * lacet) @ q_axe((1, 0, 0), 1.0 + 3.0 * d))
+        # Tête : compense 70 % du buste (regard horizontal, petit hochement sur le temps) et monte de 5° sur les 8 comptes.
         montee = 5.0 * lisse(t / (8 * temps))
-        rot_os(pbs["neck_01"], q_axe((0, 0, 1), 0.4 * lacet) @ q_axe((1, 0, 0), -0.85 * (4.0 + 4.5 * d) - montee))
+        rot_os(pbs["neck_01"], q_axe((0, 0, 1), 0.4 * lacet) @ q_axe((1, 0, 0), -0.7 * (4.0 + 7.0 * d) - montee))
         pbs["pelvis"].keyframe_insert("location", frame=f)
         for n in ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01"):
             pbs[n].keyframe_insert("rotation_quaternion", frame=f)
         # Bras opposés aux jambes, coudes pliés ; épaules libres : elles descendent juste après le rebond
         # et suivent le bras vers l'avant ou l'arrière.
-        epaules = 2.5 * bas(t, 0.12)
+        epaules = 4.0 * bas(t, 0.12)
         for cote, signe in (("l", -1), ("r", 1)):
-            balance = 10.0 * signe * math.cos(2 * math.pi * u)
-            poser_bras(pbs, bras, cote, balance, 40 + 10 * d, f)
+            balance = 16.0 * signe * math.cos(2 * math.pi * u)
+            poser_bras(pbs, bras, cote, balance, 45 + 15 * d, f)
             cote_x = 1 if cote == "l" else -1
-            rot_os(pbs[f"clavicle_{cote}"], q_axe((0, 0, 1), -cote_x * 3.0 * balance / 10.0) @ q_axe((0, 1, 0), cote_x * epaules))
+            rot_os(pbs[f"clavicle_{cote}"], q_axe((0, 0, 1), -cote_x * 4.0 * balance / 16.0) @ q_axe((0, 1, 0), cote_x * epaules))
             pbs[f"clavicle_{cote}"].keyframe_insert("rotation_quaternion", frame=f)
     regler_poles(scene, arm, range(DEBUT, DEBUT + int(round(cycle * FPS)), 2))
     return {"vitesse": vitesse, "direction": direction}
