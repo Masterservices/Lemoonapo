@@ -1,16 +1,19 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { HashRouter } from "react-router-dom";
+import { HashRouter, MemoryRouter } from "react-router-dom";
 import "./index.css";
 import App from "./App";
 import { StoreProvider } from "./store";
 
+// Dans un artifact Claude, le hash de l'URL ne transmet pas les routes : on garde alors la route en mémoire.
+const Router = import.meta.env.VITE_ROUTER === "memory" ? MemoryRouter : HashRouter;
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <HashRouter>
+    <Router>
       <StoreProvider>
         <App />
       </StoreProvider>
-    </HashRouter>
+    </Router>
   </StrictMode>,
 );
