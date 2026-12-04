@@ -50,13 +50,14 @@ def lin(c):
     return tuple((x / 12.92) if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 
-def materiau(nom, couleur, rugosite=0.6, sheen=0.0, coat=0.0, sss=0.0, bosse=0.0):
+def materiau(nom, couleur, rugosite=0.6, sheen=0.0, coat=0.0, sss=0.0, bosse=0.0, speculaire=0.5):
     m = bpy.data.materials.new(nom)
     m.use_nodes = True
     nt = m.node_tree
     p = nt.nodes["Principled BSDF"]
     p.inputs["Base Color"].default_value = (*lin(couleur), 1)
     p.inputs["Roughness"].default_value = rugosite
+    p.inputs["Specular IOR Level"].default_value = speculaire
     p.inputs["Sheen Weight"].default_value = sheen
     p.inputs["Coat Weight"].default_value = coat
     if sss:
@@ -339,40 +340,94 @@ def rayon_vers(poly, c, d):
     return best
 
 
-def tomber_du_buste(av, indices, z_bas, z_haut, centre, pas_z=0.01):
-    """Un manteau ne colle pas au corps sous la poitrine : il pend depuis le buste et fait pont sur les creux.
-    Chaque coupe horizontale du manteau, entre la ceinture (z_bas) et le haut du buste (z_haut), prend l'enveloppe
-    convexe des coupes du corps situées au-dessus d'elle ; près de la ceinture, il rentre (ceinturé).
-    Retourne {indice: (x, y)} pour les sommets déplacés (toujours vers l'extérieur)."""
+def draper_haut(av, faces, bords, z_bas, z_haut, centre, pas_z=0.01, n_dir=144, iterations=30):
+    """Tombé du haut du manteau, sans « bonnets » ni plis sous la poitrine.
+    1) Chaque coupe horizontale du corps (bras exclus) devient son enveloppe convexe : le tissu fait pont entre les seins.
+    2) Dans chaque direction, le profil vertical va en ligne droite du haut de la poitrine au point le plus saillant
+       (majorante concave), puis pend tout droit dessous. Près de la ceinture (z_bas), il rentre : manteau ceinturé.
+    3) Les sommets sont posés sur cette surface, puis relâchés dessus (lissage + reprojection) : les faces du dessous
+       des seins ne se replient plus. Les sommets du bord et ceux hors zone restent fixes.
+    Retourne {indice: Vector} : la position au repos des sommets de la zone (z_bas < z < z_haut, bras exclus)."""
     cx, cy = centre
     tranches = defaultdict(list)
     for i in av.groupes["body"]:
         x, y, z = av.verts[i]
-        if z_bas - 0.03 < z < z_haut + 0.01 and not av.dominant.get(i, "").startswith(BRAS + MAINS):
+        if z_bas - 0.05 < z < z_haut + 0.03 and not av.dominant.get(i, "").startswith(BRAS + MAINS):
             tranches[round(z / pas_z)].append((round(x, 4), round(y, 4)))
-    k_haut = round(z_haut / pas_z)
-    coques = {}
+    k0, k1 = round(z_bas / pas_z) - 2, round(z_haut / pas_z)
+    nk = k1 - k0 + 1
+    dirs = [(math.cos(2 * math.pi * j / n_dir), math.sin(2 * math.pi * j / n_dir)) for j in range(n_dir)]
+    corps = [[0.0] * nk for _ in range(n_dir)]
+    for n in range(nk):
+        k = k0 + n
+        coque = enveloppe_convexe([p for kk in (k - 1, k, k + 1) for p in tranches.get(kk, ())])
+        if len(coque) >= 3:
+            for j, d in enumerate(dirs):
+                corps[j][n] = rayon_vers(coque, (cx, cy), d)
+    manteau = []
+    n_min = min(nk - 1, round((z_bas + 0.05) / pas_z) - k0)
+    for j in range(n_dir):
+        r = corps[j]
+        na = max(range(n_min, nk), key=lambda n: r[n])        # point le plus saillant (le buste, devant)
+        env = []                                             # enveloppe supérieure des points (z, rayon), au-dessus
+        for n in range(na, nk):
+            p = ((k0 + n) * pas_z, r[n])
+            while len(env) >= 2 and ((env[-1][0] - env[-2][0]) * (p[1] - env[-2][1])
+                                     - (env[-1][1] - env[-2][1]) * (p[0] - env[-2][0])) >= 0:
+                env.pop()
+            env.append(p)
+        m = r[:]
+        e = 0
+        for n in range(na, nk):
+            z = (k0 + n) * pas_z
+            while e < len(env) - 2 and env[e + 1][0] <= z:
+                e += 1
+            (za, ra), (zb, rb) = env[e], env[min(e + 1, len(env) - 1)]
+            m[n] = max(r[n], ra + (rb - ra) * ((z - za) / (zb - za) if zb > za else 0.0))
+        for n in range(na - 1, -1, -1):                      # dessous : le tissu pend
+            m[n] = max(r[n], m[n + 1])
+        manteau.append(m)
 
-    def coque(k):
-        if k not in coques:
-            coques[k] = enveloppe_convexe([p for kk in range(k - 2, k_haut + 1) for p in tranches.get(kk, ())])
-        return coques[k]
+    def rayon(x, y, z):
+        jf = (math.atan2(y - cy, x - cx) % (2 * math.pi)) / (2 * math.pi) * n_dir
+        j0 = int(jf) % n_dir
+        a = jf - int(jf)
+        j1 = (j0 + 1) % n_dir
+        nf = min(max(z / pas_z - k0, 0.0), nk - 1.0)
+        n0 = int(nf)
+        b = nf - n0
+        n1 = min(n0 + 1, nk - 1)
 
-    out = {}
-    for i in indices:
-        x, y, z = av.verts[i]
-        if not (z_bas < z < z_haut) or av.dominant.get(i, "").startswith(BRAS + MAINS):
-            continue
-        dx, dy = x - cx, y - cy
-        r = math.hypot(dx, dy)
-        if r < 1e-6:
-            continue
-        cible = rayon_vers(coque(round(z / pas_z)), (cx, cy), (dx / r, dy / r))
-        w = lisse((z - z_bas) / 0.10)
-        r2 = r + max(0.0, cible - r) * w
-        if r2 > r + 1e-4:
-            out[i] = (cx + dx * r2 / r, cy + dy * r2 / r)
-    return out
+        def bil(t):
+            return (t[j0][n0] * (1 - b) + t[j0][n1] * b) * (1 - a) + (t[j1][n0] * (1 - b) + t[j1][n1] * b) * a
+        rc = bil(corps)
+        return rc + (bil(manteau) - rc) * lisse((z - z_bas) / 0.10)
+
+    def projeter(p):
+        dx, dy = p.x - cx, p.y - cy
+        r0 = math.hypot(dx, dy)
+        if r0 < 1e-6:
+            return p
+        r1 = rayon(p.x, p.y, p.z)
+        return Vector((cx + dx * r1 / r0, cy + dy * r1 / r0, p.z))
+
+    voisins = defaultdict(set)
+    for f in faces:
+        for a, b in zip(f, f[1:] + f[:1]):
+            voisins[a].add(b)
+            voisins[b].add(a)
+    pos = {i: Vector(av.verts[i]) for i in voisins}
+    zone = [i for i in voisins if z_bas < av.verts[i][2] < z_haut and not av.dominant.get(i, "").startswith(BRAS + MAINS)]
+    for i in zone:
+        pos[i] = projeter(pos[i])
+    libres = [i for i in zone if i not in bords]
+    for _ in range(iterations):
+        nouv = {}
+        for i in libres:
+            moy = sum((pos[v] for v in voisins[i]), Vector()) / len(voisins[i])
+            nouv[i] = projeter(pos[i].lerp(moy, 0.6))
+        pos.update(nouv)
+    return {i: pos[i] for i in zone}
 
 
 # ---------------------------------------------------------------- tenues (Atelier)
@@ -393,7 +448,7 @@ def tenue_v001(av, arm, scene):
     creme = materiau("Mérinos crème", (0.92, 0.88, 0.79), rugosite=0.92, sheen=0.5, bosse=0.08)
     encre = materiau("Laine encre", (0.13, 0.15, 0.24), rugosite=0.72, sheen=0.1, bosse=0.03)
     cuir = materiau("Cuir encre", (0.07, 0.08, 0.12), rugosite=0.32, coat=0.35)
-    cheveux = materiau("Cheveux", (0.07, 0.05, 0.035), rugosite=0.7)
+    cheveux = materiau("Cheveux", (0.07, 0.05, 0.035), rugosite=0.8, speculaire=0.0)   # mat : sinon le contre-jour rasant fait une calotte blanche
 
     objets = {}
     # Peau : seulement ce qui se voit (visage, cou, mains, poignets, chevilles). Sous les vêtements, pas de peau :
@@ -437,33 +492,47 @@ def tenue_v001(av, arm, scene):
             return True
         return not (c.y < -0.02 and abs(c.x) < 0.055)
     faces_trench = av.faces_de("body", haut_trench)
-    # Haut du buste : le point du devant le plus en avant (hors bras), plus 2 cm.
+    aretes = defaultdict(int)
+    for f in faces_trench:
+        for a, b2 in zip(f, f[1:] + f[:1]):
+            aretes[(min(a, b2), max(a, b2))] += 1
+    bords = {i for (a, b2), n in aretes.items() if n == 1 for i in (a, b2)}
+    # Haut du buste : le point du devant le plus en avant (hors bras).
     devant_torse = [i for i in av.groupes["body"] if 0.04 < abs(av.verts[i][0]) < 0.13 and z_taille < av.verts[i][2] < z_cou - 0.05
                     and not av.dominant.get(i, "").startswith(BRAS + MAINS)]
     z_buste = av.verts[min(devant_torse, key=lambda i: av.verts[i][1])][2]
     cx_t, cy_t, _rx, _ry = av.coupe(z_buste)
-    tombe = tomber_du_buste(av, {i for f in faces_trench for i in f}, z_taille - 0.03, z_buste + 0.02, (cx_t, cy_t))
+    drape = draper_haut(av, faces_trench, bords, z_taille - 0.03, z_cou - 0.03, (cx_t, cy_t))
+
+    # Encolure : le bord du haut suit les faces du maillage et fait des dents. On lisse sa hauteur le long du bord.
+    voisins_bord = defaultdict(set)
+    for (a, b2), n in aretes.items():
+        if n == 1:
+            voisins_bord[a].add(b2)
+            voisins_bord[b2].add(a)
+    encolure = {i: av.verts[i][2] for i in bords if av.verts[i][2] > z_cou - 0.06 and not av.dominant.get(i, "").startswith(BRAS)}
+    for _ in range(12):
+        encolure = {i: 0.5 * z + 0.5 * sum(encolure.get(v, av.verts[v][2]) for v in voisins_bord[i]) / len(voisins_bord[i])
+                    for i, z in encolure.items()}
 
     # Bord du devant : 1) les sommets du bord (arêtes à une seule face) vont exactement à 6,2 cm du milieu : bord droit ;
     # 2) la bande 3,5–8 cm est ramenée sur 6,8–8 cm (ordre gardé, aucune face ne se replie) ;
     # 3) la bande est mise à plat, au niveau du tissu situé juste à côté (8–11 cm) : plus de pli sur la poitrine.
     def bande(i, x, y, z):
         return y < -0.02 and abs(x) < 0.08 and z_taille - 0.02 < z < z_cou - 0.02 and not av.dominant.get(i, "").startswith(BRAS)
-    aretes = defaultdict(int)
-    for f in faces_trench:
-        for a, b2 in zip(f, f[1:] + f[:1]):
-            aretes[(min(a, b2), max(a, b2))] += 1
-    bord = {i for (a, b2), n in aretes.items() if n == 1 for i in (a, b2) if bande(i, *av.verts[i])}
+    bord = {i for i in bords if bande(i, *av.verts[i])}
     niveau = defaultdict(lambda: 1e9)   # (côté, tranche de 1 cm) -> y le plus en avant du tissu voisin
     for i in {i for f in faces_trench for i in f}:
         x, y, z = av.verts[i]
         if 0.08 <= abs(x) <= 0.11 and y < -0.02:
             cle = (x > 0, round(z / 0.01))
-            niveau[cle] = min(niveau[cle], tombe[i][1] if i in tombe else y)
+            niveau[cle] = min(niveau[cle], drape[i].y if i in drape else y)
 
     def forme_trench(i, p):
-        if i in tombe:
-            p.x, p.y = tombe[i]
+        if i in drape:
+            p = drape[i].copy()
+        if i in encolure:
+            p.z = encolure[i]
         x, _y, z = av.verts[i]
         if bande(i, x, p.y, z):
             voisins = [niveau[(x > 0, round(z / 0.01) + k)] for k in (-1, 0, 1)]
@@ -565,6 +634,105 @@ def tenue_v001(av, arm, scene):
     ceinture.modifiers.new("Armature", "ARMATURE").object = arm
     ceinture.modifiers.new("Epaisseur", "SOLIDIFY").thickness = 0.006
 
+    # Revers crantés et col (fiche : « wide notched lapels »). Ils couvrent le haut du bord avant et l'encolure.
+    # Posés sur la surface visible du trench (sommet + écart de 2,2 cm le long de la normale), avec les poids du sommet
+    # de trench le plus proche : ils bougent exactement comme le haut du manteau.
+    me_t = trench.data
+    ancien = {k: old for old, k in idx_trench.items()}
+    torse_t = [k for k in ancien if not av.dominant.get(ancien[k], "").startswith(BRAS + MAINS)]
+    devant_t = [k for k in torse_t if me_t.vertices[k].normal.y < -0.3 and me_t.vertices[k].co.y < cy_t]
+    kd_devant = KDTree(len(devant_t))
+    for n, k in enumerate(devant_t):
+        kd_devant.insert((me_t.vertices[k].co.x, me_t.vertices[k].co.z, 0.0), n)
+    kd_devant.balance()
+    kd_torse = KDTree(len(torse_t))
+    for n, k in enumerate(torse_t):
+        kd_torse.insert(me_t.vertices[k].co, n)
+    kd_torse.balance()
+
+    def sur_trench(x, z, jeu=0.003):
+        """Point (x, z) posé sur la face avant visible du trench, plus un jeu."""
+        acc, tot = Vector(), 0.0
+        for _co, n, d in kd_devant.find_n((x, z, 0.0), 4):
+            v = me_t.vertices[devant_t[n]]
+            w = 1.0 / max(d, 1e-4)
+            acc += (v.co + 0.022 * v.normal) * w
+            tot += w
+        return Vector((x, acc.y / tot - jeu, z))
+
+    def piece_du_trench(nom, pts, faces, epaisseur):
+        me = bpy.data.meshes.new(nom)
+        me.from_pydata(pts, [], faces)
+        me.shade_smooth()
+        ob = bpy.data.objects.new(nom, me)
+        scene.collection.objects.link(ob)
+        ob.parent = arm
+        groupes = {}
+        for k, p in enumerate(pts):
+            _co, n, _d = kd_torse.find(p)
+            for o, w in av.poids.get(ancien[torse_t[n]], [("spine_03", 1.0)]):
+                if o not in groupes:
+                    groupes[o] = ob.vertex_groups.new(name=o)
+                groupes[o].add([k], w, "REPLACE")
+        ob.modifiers.new("Armature", "ARMATURE").object = arm
+        sol = ob.modifiers.new("Epaisseur", "SOLIDIFY")
+        sol.thickness, sol.offset = epaisseur, 0.0
+        lis = ob.modifiers.new("Lissage", "SUBSURF")
+        lis.levels = 0
+        lis.render_levels = 1
+        me.materials.append(sable)
+        return ob
+
+    # Revers : du point de cassure (sous le buste) à l'encolure ; le plus large (7,5 cm) au cran, juste sous l'encolure.
+    z_cass, z_gorge, z_cran = z_buste - 0.05, z_cou - 0.03, z_cou - 0.05
+    u_cran = (z_cran - z_cass) / (z_gorge - z_cass)
+    nu, nv = 18, 6
+    gorges = {}
+    for s in (1, -1):
+        pts = []
+        for a in range(nu + 1):
+            u = a / nu
+            larg = 0.004 + 0.071 * u / u_cran if u <= u_cran else 0.075 - 0.030 * (u - u_cran) / (1 - u_cran)
+            for c in range(nv + 1):
+                v = c / nv
+                z = z_cass + (z_gorge - z_cass) * u + 0.012 * v * min(1.0, u / u_cran)   # bord extérieur un peu relevé
+                pts.append(tuple(sur_trench(s * (0.060 + larg * v), z)))
+        faces = [[a * (nv + 1) + c, a * (nv + 1) + c + 1, (a + 1) * (nv + 1) + c + 1, (a + 1) * (nv + 1) + c]
+                 for a in range(nu) for c in range(nv)]
+        if s < 0:
+            faces = [f[::-1] for f in faces]   # normale vers l'extérieur des deux côtés
+        gorges[s] = Vector(pts[nu * (nv + 1) + nv // 2])   # le col se pose au milieu du haut du revers
+        objets[f"revers_{'l' if s > 0 else 'r'}"] = piece_du_trench(f"Revers {'l' if s > 0 else 'r'}", pts, faces, 0.004)
+
+    # Col : il part du haut d'un revers, passe derrière la nuque et rejoint l'autre revers. Profil : un pied de 2,5 cm
+    # qui monte, un pli, puis un rabat qui retombe vers l'extérieur sur les épaules.
+    nx, ny = rest["neck_01"][0].x, rest["neck_01"][0].y
+    cou = av.etendue(z_cou - 0.01, nx, ny)
+    rx_c, ry_c = cou[0] + 0.025, cou[2] + 0.028
+    profil = [(0.0, 0.0), (0.002, 0.013), (0.004, 0.025), (0.010, 0.033), (0.022, 0.026), (0.034, 0.012)]   # (vers l'extérieur, vers le haut)
+    a0 = math.atan2(gorges[1].y - ny, gorges[1].x - nx)
+    a1 = math.atan2(gorges[-1].y - ny, gorges[-1].x - nx) % (2 * math.pi)
+
+    def ellipse(a):
+        return Vector((nx + rx_c * math.cos(a), ny + ry_c * math.sin(a), 0.0))
+    ecart_l, ecart_r = gorges[1] - ellipse(a0), gorges[-1] - ellipse(a1)
+    z_nuque = z_cou - 0.015
+    n_a, n_h = 48, len(profil) - 1
+    pts = []
+    for k in range(n_a + 1):
+        t = k / n_a
+        wl, wr = lisse(1 - 2 * t), lisse(2 * t - 1)
+        p = ellipse(a0 + (a1 - a0) * t) + ecart_l * wl + ecart_r * wr
+        z0 = z_nuque + (gorges[1].z - z_nuque) * wl + (gorges[-1].z - z_nuque) * wr
+        echelle = 1.0 - 0.3 * max(wl, wr)       # col un peu plus bas aux pointes, sur les revers
+        d = Vector((p.x - nx, p.y - ny, 0.0)).normalized()
+        for dr, dz in profil:
+            q = p + d * (dr * echelle)
+            pts.append((q.x, q.y, z0 + dz * echelle))
+    faces = [[k * (n_h + 1) + m, (k + 1) * (n_h + 1) + m, (k + 1) * (n_h + 1) + m + 1, k * (n_h + 1) + m + 1]
+             for k in range(n_a) for m in range(n_h)]
+    objets["col"] = piece_du_trench("Col", pts, faces, 0.005)
+
     # Cheveux tirés en chignon bas, yeux.
     # La forme d'aide est une chevelure longue : on garde le dessus et l'arrière du crâne (cheveux tirés).
     tete = rest["head"][0]
@@ -621,6 +789,63 @@ def tenue_v001(av, arm, scene):
 
 # ---------------------------------------------------------------- mouvements (Anima, Cadence)
 
+def angle_pole(base, ik_os, pole):
+    """Angle de pôle pour que le genou vise le point « pole » (formule classique de l'IK Blender)."""
+    normale = (ik_os.tail_local - base.head_local).cross(pole - base.head_local)
+    axe_proj = normale.cross(base.tail_local - base.head_local)
+    x = base.matrix_local.to_3x3().col[0]
+    a = x.angle(axe_proj)
+    return -a if x.cross(axe_proj).dot(base.tail_local - base.head_local) > 0 else a
+
+
+def jambes_ik(arm, scene):
+    """IK des jambes : une cible (empty) par pied, que le pied suit aussi en rotation ; un pôle 50 cm devant chaque
+    genou, porté par le squelette. Retourne {côté: cible}."""
+    pbs, b = arm.pose.bones, arm.data.bones
+    cibles = {}
+    for cote in ("l", "r"):
+        e = bpy.data.objects.new(f"IK pied {cote}", None)
+        e.empty_display_size = 0.05
+        scene.collection.objects.link(e)
+        e.rotation_mode = "QUATERNION"
+        cibles[cote] = e
+        g = b[f"calf_{cote}"].head_local
+        pole = bpy.data.objects.new(f"Pôle genou {cote}", None)
+        scene.collection.objects.link(pole)
+        pole.parent = arm
+        pole.location = (g.x, g.y - 0.5, g.z)
+        ik = pbs[f"calf_{cote}"].constraints.new("IK")
+        ik.target = e
+        ik.pole_target = pole
+        ik.pole_angle = angle_pole(b[f"thigh_{cote}"], b[f"calf_{cote}"], Vector(pole.location))
+        ik.chain_count = 2
+        ik.use_tail = True
+        pbs[f"foot_{cote}"].constraints.new("COPY_ROTATION").target = e
+    return cibles
+
+
+def bras_bas(arm, direction):
+    """Le repos MakeHuman est en A. Pour chaque bras : la rotation qui amène le bras vers « direction » (donnée pour
+    le bras gauche, en miroir à droite), les directions de repos du bras et de l'avant-bras, l'axe de flexion du coude."""
+    b = arm.data.bones
+    bras = {}
+    for cote, signe in (("l", 1), ("r", -1)):
+        u = (b[f"upperarm_{cote}"].tail_local - b[f"upperarm_{cote}"].head_local).normalized()
+        f = (b[f"lowerarm_{cote}"].tail_local - b[f"lowerarm_{cote}"].head_local).normalized()
+        q_bas = u.rotation_difference(Vector((signe * direction[0], direction[1], direction[2])).normalized())
+        bras[cote] = (q_bas, u, f, u.cross(Vector((0, -1, 0))).normalized())
+    return bras
+
+
+def poser_bras(pbs, bras, cote, balance, flexion, image):
+    """Balancier du bras (degrés, positif = vers l'avant) et flexion du coude (degrés), avec une clé à l'image donnée."""
+    q_bas, u_r, f_r, axe = bras[cote]
+    rot_os(pbs[f"upperarm_{cote}"], q_axe((1, 0, 0), -balance) @ q_bas)
+    rot_os(pbs[f"lowerarm_{cote}"], f_r.rotation_difference(Quaternion(axe, math.radians(flexion)) @ u_r))
+    pbs[f"upperarm_{cote}"].keyframe_insert("rotation_quaternion", frame=image)
+    pbs[f"lowerarm_{cote}"].keyframe_insert("rotation_quaternion", frame=image)
+
+
 def marche_anima_d001(av, arm, scene, bpm):
     """Anima D-001 : marche classique, neutre et régulière. Attaque talon, genou souple, rotation controlatérale du bassin."""
     pas = 60.0 / bpm                  # 90 bpm : 0,667 s par pas
@@ -641,43 +866,8 @@ def marche_anima_d001(av, arm, scene, bpm):
     avant_pied = (pointe - cheville).length
     levee_max = avant_pied * 0.85 * math.sin(math.radians(poussee))
 
-
-    def angle_pole(base, ik_os, pole):
-        """Angle de pôle pour que le genou vise le point « pole » (formule classique de l'IK Blender)."""
-        normale = (ik_os.tail_local - base.head_local).cross(pole - base.head_local)
-        axe_proj = normale.cross(base.tail_local - base.head_local)
-        x = base.matrix_local.to_3x3().col[0]
-        a = x.angle(axe_proj)
-        return -a if x.cross(axe_proj).dot(base.tail_local - base.head_local) > 0 else a
-
-    cibles = {}
-    for cote in ("l", "r"):
-        e = bpy.data.objects.new(f"IK pied {cote}", None)
-        e.empty_display_size = 0.05
-        scene.collection.objects.link(e)
-        e.rotation_mode = "QUATERNION"
-        cibles[cote] = e
-        # Pôle : un point 50 cm devant le genou, porté par le squelette.
-        g = b[f"calf_{cote}"].head_local
-        pole = bpy.data.objects.new(f"Pôle genou {cote}", None)
-        scene.collection.objects.link(pole)
-        pole.parent = arm
-        pole.location = (g.x, g.y - 0.5, g.z)
-        ik = pbs[f"calf_{cote}"].constraints.new("IK")
-        ik.target = e
-        ik.pole_target = pole
-        ik.pole_angle = angle_pole(b[f"thigh_{cote}"], b[f"calf_{cote}"], Vector(pole.location))
-        ik.chain_count = 2
-        ik.use_tail = True
-        pbs[f"foot_{cote}"].constraints.new("COPY_ROTATION").target = e
-
-    # Bras le long du corps (le repos MakeHuman est en A).
-    bras = {}
-    for cote, signe in (("l", 1), ("r", -1)):
-        u = (b[f"upperarm_{cote}"].tail_local - b[f"upperarm_{cote}"].head_local).normalized()
-        f = (b[f"lowerarm_{cote}"].tail_local - b[f"lowerarm_{cote}"].head_local).normalized()
-        q_bas = u.rotation_difference(Vector((signe * 0.20, 0.03, -1)).normalized())
-        bras[cote] = (q_bas, u, f, u.cross(Vector((0, -1, 0))).normalized())
+    cibles = jambes_ik(arm, scene)
+    bras = bras_bas(arm, (0.20, 0.03, -1))   # bras le long du corps
 
     def pied(t, phase):
         u = (t / cycle + phase) % 1.0
@@ -742,15 +932,124 @@ def marche_anima_d001(av, arm, scene, bpm):
             pbs[n].keyframe_insert("rotation_quaternion", frame=f)
         # Bras : opposés aux jambes, coude souple.
         for cote, signe in (("l", -1), ("r", 1)):
-            q_bas, u_r, f_r, axe = bras[cote]
             balance = 14.0 * signe * math.cos(2 * math.pi * u)
-            rot_os(pbs[f"upperarm_{cote}"], q_axe((1, 0, 0), -balance) @ q_bas)
-            flexion = 12 + 10 * max(0.0, balance / 14.0)
-            rot_os(pbs[f"lowerarm_{cote}"], f_r.rotation_difference(Quaternion(axe, math.radians(flexion)) @ u_r))
-            pbs[f"upperarm_{cote}"].keyframe_insert("rotation_quaternion", frame=f)
-            pbs[f"lowerarm_{cote}"].keyframe_insert("rotation_quaternion", frame=f)
+            poser_bras(pbs, bras, cote, balance, 12 + 10 * max(0.0, balance / 14.0), f)
     regler_poles(scene, arm, range(DEBUT, DEBUT + int(round(cycle * FPS)), 2))
     return {"vitesse": vitesse}
+
+
+def bounce_cadence_d001(av, arm, scene, bpm):
+    """Cadence D-001 : bounce step urbain sur 8 comptes, en avant-droite. Un petit pas alterné par compte ; genoux souples ;
+    rebond élastique du bassin et du buste à chaque transfert d'appui (en bas sur le compte, en haut sur le « et ») ;
+    pieds au ras du sol ; épaules libres ; petits balanciers de bras opposés ; regard horizontal qui monte un peu."""
+    temps = 60.0 / bpm                 # 92 bpm : 0,652 s par compte ; les comptes 1 à 8 tombent entre 0 et 4,6 s
+    cycle = 2 * temps                  # un pas de chaque pied
+    longueur_pas = 0.16                # petits pas
+    vitesse = longueur_pas / temps     # ≈ 0,25 m/s
+    cap = math.radians(12.0)           # trajet vers l'avant-droite de la danseuse (sa droite = −X)
+    direction = (-math.sin(cap), -math.cos(cap))
+    appui = 0.72                       # part du cycle où le pied est au sol
+    pose_avant, decolle = 12.0, 22.0   # tangage du pied : posé sur l'avant du pied, talon levé avant de glisser
+    levee = 0.018                      # le pied rase le sol : pas de saut
+    descente, rebond = 0.03, 0.03      # genoux souples : bassin 3 cm plus bas qu'à la marche, rebond de 3 cm
+
+    pbs, b = arm.pose.bones, arm.data.bones
+    hanche, genou = b["thigh_l"].head_local, b["calf_l"].head_local
+    cheville, pointe = b["calf_l"].tail_local, b["foot_l"].tail_local
+    l_jambe = (genou - hanche).length + (cheville - genou).length
+    h_cheville = cheville.z
+    avant_pied = (pointe - cheville).length
+
+    cibles = jambes_ik(arm, scene)
+    bras = bras_bas(arm, (0.30, -0.12, -1))   # bras un peu écartés et devant : posture de danse
+    q_pied = {c: b[f"foot_{c}"].matrix_local.to_quaternion() for c in ("l", "r")}
+    x_pied = {"l": 0.10, "r": -0.10}
+    tourne = Matrix.Rotation(-cap, 3, "Z")
+    q_cap = Quaternion((0, 0, 1), -cap)
+    arm.rotation_mode = "XYZ"
+    arm.rotation_euler = (0.0, 0.0, -cap)
+
+    def bas(t, retard=0.0):
+        """1 au bas du rebond (sur le compte), 0 en haut (sur le « et »)."""
+        return 0.5 + 0.5 * math.cos(2 * math.pi * (t / temps - retard))
+
+    def pied(t, phase):
+        """Avance s, hauteur de cheville z et tangage du pied (degrés, + = talon levé), dans le repère du trajet."""
+        u = (t / cycle + phase) % 1.0
+        k = math.floor(t / cycle + phase)
+        s_contact = vitesse * (k - phase) * cycle + longueur_pas / 2
+        if u < appui:
+            if u < 0.12:
+                tangage = pose_avant * (1 - lisse(u / 0.12))        # le talon descend avec le rebond
+            elif u < appui - 0.14:
+                tangage = 0.0
+            else:
+                tangage = decolle * lisse((u - appui + 0.14) / 0.14)
+            return s_contact, h_cheville + avant_pied * 0.85 * math.sin(math.radians(tangage)), tangage
+        w = (u - appui) / (1 - appui)
+        tangage = decolle + (pose_avant - decolle) * lisse(w)
+        s = s_contact + vitesse * cycle * lisse(w)
+        return s, h_cheville + avant_pied * 0.85 * math.sin(math.radians(tangage)) + levee * math.sin(math.pi * w), tangage
+
+    def balan(t):
+        """Le poids passe sur le pied qui vient de se poser (gauche sur les comptes impairs)."""
+        return 0.022 * math.cos(math.pi * (t / temps - 0.15))
+
+    # Bassin : rebond voulu (bas sur le compte), jamais plus haut que ce que les jambes permettent (98 % de leur longueur).
+    portee = 0.98 * l_jambe
+
+    def bassin_brut(t):
+        dz = -descente - rebond * bas(t)
+        for cote, phase in (("l", 0.0), ("r", 0.5)):
+            s, z, _ = pied(t, phase)
+            h = b[f"thigh_{cote}"].head_local
+            dx = x_pied[cote] - (h.x + balan(t))
+            dy = -s - (h.y - vitesse * t)
+            dz = min(dz, z + math.sqrt(max(0.0, portee ** 2 - dx * dx - dy * dy)) - h.z)
+        return dz
+    brut = {f: bassin_brut((f - DEBUT) / FPS) for f in range(-1, DEBUT + FIN_ANIM + 3)}
+    bassin = {f: sum(brut[f + k] for k in range(-2, 3)) / 5 for f in range(1, DEBUT + FIN_ANIM + 1)}
+
+    for f in range(1, DEBUT + FIN_ANIM + 1):
+        t = (f - DEBUT) / FPS
+        u = (t / cycle) % 1.0
+        d = bas(t)
+        arm.location = (direction[0] * vitesse * t, direction[1] * vitesse * t, 0.0)
+        arm.keyframe_insert("location", frame=f)
+        for cote, phase in (("l", 0.0), ("r", 0.5)):
+            s, z, tangage = pied(t, phase)
+            e = cibles[cote]
+            e.location = tourne @ Vector((x_pied[cote], -s, z))
+            e.rotation_quaternion = q_cap @ q_axe((1, 0, 0), tangage) @ q_pied[cote]
+            e.keyframe_insert("location", frame=f)
+            e.keyframe_insert("rotation_quaternion", frame=f)
+            rot_os(pbs[f"ball_{cote}"], q_axe((1, 0, 0), -max(0.0, tangage)))
+            pbs[f"ball_{cote}"].keyframe_insert("rotation_quaternion", frame=f)
+        # Bassin : rebond, poids sur le pied d'appui, petite rotation vers le pas ; la hanche libre descend à peine.
+        lacet = -3.0 * math.cos(2 * math.pi * u)
+        loc_os(pbs["pelvis"], (balan(t), 0, bassin[f]))
+        rot_os(pbs["pelvis"], q_axe((0, 0, 1), lacet) @ q_axe((0, 1, 0), -1.5 * math.sin(2 * math.pi * u)))
+        # Buste : un peu en avant, il plonge sur chaque compte (rebond élastique) ; épaules en contre-rotation.
+        rot_os(pbs["spine_01"], q_axe((1, 0, 0), 2.0))
+        rot_os(pbs["spine_02"], q_axe((0, 0, 1), -1.2 * lacet) @ q_axe((1, 0, 0), 1.0 + 2.5 * d))
+        rot_os(pbs["spine_03"], q_axe((0, 0, 1), -0.6 * lacet) @ q_axe((1, 0, 0), 1.0 + 2.0 * d))
+        # Tête : compense le buste (regard horizontal) et monte de 5° sur les 8 comptes.
+        montee = 5.0 * lisse(t / (8 * temps))
+        rot_os(pbs["neck_01"], q_axe((0, 0, 1), 0.4 * lacet) @ q_axe((1, 0, 0), -0.85 * (4.0 + 4.5 * d) - montee))
+        pbs["pelvis"].keyframe_insert("location", frame=f)
+        for n in ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01"):
+            pbs[n].keyframe_insert("rotation_quaternion", frame=f)
+        # Bras opposés aux jambes, coudes pliés ; épaules libres : elles descendent juste après le rebond
+        # et suivent le bras vers l'avant ou l'arrière.
+        epaules = 2.5 * bas(t, 0.12)
+        for cote, signe in (("l", -1), ("r", 1)):
+            balance = 10.0 * signe * math.cos(2 * math.pi * u)
+            poser_bras(pbs, bras, cote, balance, 40 + 10 * d, f)
+            cote_x = 1 if cote == "l" else -1
+            rot_os(pbs[f"clavicle_{cote}"], q_axe((0, 0, 1), -cote_x * 3.0 * balance / 10.0) @ q_axe((0, 1, 0), cote_x * epaules))
+            pbs[f"clavicle_{cote}"].keyframe_insert("rotation_quaternion", frame=f)
+    regler_poles(scene, arm, range(DEBUT, DEBUT + int(round(cycle * FPS)), 2))
+    return {"vitesse": vitesse, "direction": direction}
 
 
 def regler_poles(scene, arm, images, pas_deg=5, plage_deg=60):
@@ -783,13 +1082,20 @@ def regler_poles(scene, arm, images, pas_deg=5, plage_deg=60):
 
 # ---------------------------------------------------------------- caméras (Travelling)
 
+def position_sujet(mvt, t):
+    """Position au sol du sujet à l'instant t. Le mouvement donne la vitesse et la direction du trajet (défaut : vers −Y)."""
+    dx, dy = mvt.get("direction", (0.0, -1.0))
+    v = mvt.get("vitesse", 0.0)
+    return Vector((dx * v * t, dy * v * t, 0.0))
+
+
 def camera_c019(scene, cam, mvt, duree):
-    """C-019 contre-suivi : la caméra recule face au sujet qui avance, à la même vitesse ; cadrage en pied constant."""
-    v = mvt["vitesse"]
+    """C-019 contre-suivi : la caméra recule face au sujet qui avance, à la même vitesse ; cadrage en pied constant.
+    Si le trajet part en diagonale, la caméra glisse aussi de côté : le sujet reste au centre."""
     distance, hauteur, plongee = 3.35, 1.40, 7.0
     for f in range(1, DEBUT + FIN_ANIM + 1):
-        t = (f - DEBUT) / FPS
-        cam.location = (0.0, -v * t - distance, hauteur)
+        p = position_sujet(mvt, (f - DEBUT) / FPS)
+        cam.location = (p.x, p.y - distance, hauteur)
         cam.rotation_euler = (math.radians(90 - plongee), 0, 0)
         cam.keyframe_insert("location", frame=f)
         cam.keyframe_insert("rotation_euler", frame=f)
@@ -797,12 +1103,12 @@ def camera_c019(scene, cam, mvt, duree):
 
 def camera_c021(scene, cam, mvt, duree):
     """C-021 cercle complet : 360° à vitesse et distance constantes autour du sujet."""
-    v = mvt.get("vitesse", 0.0)
     distance, hauteur = 3.2, 1.25
     for f in range(1, DEBUT + FIN_ANIM + 1):
         t = (f - DEBUT) / FPS
         a = 2 * math.pi * max(0.0, t) / duree - math.pi / 2
-        cx, cy = 0.0, -v * t
+        p = position_sujet(mvt, t)
+        cx, cy = p.x, p.y
         cam.location = (cx + distance * math.cos(a), cy + distance * math.sin(a), hauteur)
         cam.rotation_euler = (Vector((cx, cy, 0.95)) - Vector(cam.location)).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert("location", frame=f)
@@ -812,7 +1118,8 @@ def camera_c021(scene, cam, mvt, duree):
 # ---------------------------------------------------------------- registre : une fonction par fiche
 
 TENUES = {"atelier:tenues-urbaines-automne:V-001": tenue_v001}
-MOUVEMENTS = {"anima:demarche-et-foulee:D-001": marche_anima_d001}
+MOUVEMENTS = {"anima:demarche-et-foulee:D-001": marche_anima_d001,
+              "cadence:danse-urbaine:D-001": bounce_cadence_d001}
 CAMERAS = {"travelling:travellings:C-019": camera_c019, "travelling:travellings:C-021": camera_c021}
 DECORS = {"libre:studio-neutre": None}
 
@@ -911,7 +1218,7 @@ def construire_scene(plan, qualite):
     suivi = bpy.data.objects.new("Suivi", None)
     scene.collection.objects.link(suivi)
     for f in range(1, DEBUT + FIN_ANIM + 1):
-        suivi.location = (0, -mvt.get("vitesse", 0) * (f - DEBUT) / FPS, 0)
+        suivi.location = position_sujet(mvt, (f - DEBUT) / FPS)
         suivi.keyframe_insert("location", frame=f)
     studio(scene, suivi)
 

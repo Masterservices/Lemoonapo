@@ -84,6 +84,7 @@ python3 studio-video/blender/rendu.py --plan studio-video/plans/p1-marche-contre
 python3 studio-video/blender/rendu.py --plan studio-video/plans/p1-marche-contre-suivi.json --qualite final
 # 4. Contrôle des tags : dessine les tags sur la vidéo
 python3 studio-video/blender/apercu_tags.py studio-video/sorties/p1-marche-contre-suivi/blender/apercu
+# Danse (P2) : mêmes commandes avec --plan studio-video/plans/p2-bounce-contre-suivi.json
 ```
 
 Sorties dans `studio-video/sorties/<id>/blender/<qualité>/` : la vidéo `<id>.mp4`, les images et `tags.json`.
@@ -95,12 +96,13 @@ Sorties dans `studio-video/sorties/<id>/blender/<qualité>/` : la vidéo `<id>.m
 | Couche | Fiche | Fonction | Ce qu'elle fait |
 |---|---|---|---|
 | Personnage | V-001#personnage | `Avatar` | Maillage MakeHuman, femme adulte (25 ans, trois origines à 1/3), squelette de 53 os, poids de peau. |
-| Tenue | Atelier V-001 | `tenue_v001` | Les vêtements réutilisent les sommets de l'avatar : pantalon fuselé, maille, mocassins, haut du trench, ceinture. La jupe du trench est un tissu simulé, épinglé de la taille aux hanches. |
+| Tenue | Atelier V-001 | `tenue_v001` | Les vêtements réutilisent les sommets de l'avatar : pantalon fuselé, maille, mocassins, haut du trench, ceinture. Revers crantés et col rabattu. La jupe du trench est un tissu simulé, épinglé de la taille aux hanches. |
 | Mouvement | Anima D-001 | `marche_anima_d001` | Marche procédurale : attaque talon, déroulé, poussée ; jambes en IK ; bassin à la hauteur qui garde la jambe d'appui presque tendue ; rotation du bassin, contre-rotation des épaules, balancier des bras. |
-| Caméra | Travelling C-019, C-021 | `camera_c019`, `camera_c021` | C-019 : la caméra recule à la vitesse de la marche (50 mm, 3,35 m, 1,40 m de haut, plongée 7°). |
+| Mouvement | Cadence D-001 | `bounce_cadence_d001` | Bounce step, 8 comptes, en avant-droite (12°) : un pas de 16 cm par compte, pied au ras du sol ; genoux souples ; rebond de 3 cm du bassin et du buste, en bas sur chaque compte ; poids sur le pied qui se pose ; épaules libres ; bras pliés en balancier opposé ; regard qui monte de 5°. |
+| Caméra | Travelling C-019, C-021 | `camera_c019`, `camera_c021` | C-019 : la caméra recule à la vitesse du sujet (50 mm, 3,35 m, 1,40 m de haut, plongée 7°). Si le trajet part en diagonale, elle glisse aussi de côté. |
 | Décor | libre:studio-neutre | `studio` | Cyclorama gris, trois lumières douces qui suivent le sujet. |
 
-Pour P2 et P3, il faut d'abord écrire la fonction de Cadence D-001 (bounce step). Le reste ne change pas.
+P2 et P3 réutilisent la tenue, le décor et les caméras de P1. Seule la fonction de mouvement est nouvelle.
 
 Points techniques à garder :
 
@@ -108,6 +110,8 @@ Points techniques à garder :
 2. **Tissu cuit** : `rendu.py` cuit la simulation (bake) avant le rendu. Sans cela, le rendu perd le tissu.
 3. **Pôles des genoux** : le script essaie des angles et garde celui où le genou plie droit devant.
 4. **Peau** : seule la peau visible existe (visage, cou, mains, chevilles). Elle ne peut donc pas traverser les vêtements.
+5. **Tombé du buste** (`draper_haut`) : chaque coupe du corps devient son enveloppe convexe. Dans chaque direction, le tissu descend en ligne droite du haut de la poitrine au buste, puis pend tout droit. Les sommets sont ensuite relâchés sur cette surface. Le manteau ne montre donc plus la forme des seins.
+6. **Contrôle d'un remaniement** : comparez l'empreinte de la pose (os, cibles IK, caméra) avant et après. Une fonction partagée qui change ne doit pas changer les plans déjà notés.
 
 ### Tags produits exacts
 
@@ -125,7 +129,7 @@ Coût : pas de coût par seconde. Le coût est le temps de calcul et le temps hu
 Limites :
 
 1. L'avatar reste un mannequin : pas de texture de peau, pas de vrais cheveux, un visage neutre.
-2. Le trench est simplifié : pas de revers, de boutons, de pattes d'épaule ni d'empiècement.
+2. Le trench est simplifié : pas de boutons, de pattes d'épaule ni d'empiècement.
 3. Chaque nouvelle fiche (tenue, mouvement, caméra) demande une fonction Python. Le premier plan coûte cher ; les suivants réutilisent les fonctions.
 
 ## 5. Test 2 — Replicate (voie B)
