@@ -1,53 +1,69 @@
 {
-  "_lire": "Prix en USD, NON VÉRIFIÉS (replicate.com est bloqué depuis le conteneur). Avant le premier appel réel : ouvrir la page du modèle, corriger prix_usd, durees et les noms de champs, puis mettre verifie à true. replicate.mjs refuse d'appeler un modèle non vérifié.",
+  "_lire": "Prix en USD relevés le 2026-12-04 par recherche web sur les pages de replicate.com (pages indexées il y a 1 à 2 mois). NON VÉRIFIÉS sur la page du modèle : replicate.com est bloqué depuis le conteneur. Avant le premier appel réel : 1) node studio-video/replicate.mjs --verifier (gratuit : jeton, réseau, existence des modèles, noms et valeurs des champs) ; 2) confirmer prix_usd sur la page du modèle ; 3) mettre verifie à true. replicate.mjs refuse un modèle non vérifié ou sans prix.",
   "image": {
+    "flux-2-pro": {
+      "slug": "black-forest-labs/flux-2-pro",
+      "role": "image clé (première image de la vidéo), génération actuelle de FLUX",
+      "prix_usd": 0.03,
+      "unite": "image",
+      "prix_source": "blog Replicate « Run FLUX.2 » : 0,015 $ par mégapixel d'entrée + 0,015 $ par mégapixel de sortie ; environ 1 MP en sortie, sans image d'entrée",
+      "verifie": false,
+      "entree": { "prompt": "{prompt}", "aspect_ratio": "{ratio}", "output_format": "png" },
+      "negatif_dans_prompt": true
+    },
     "flux-pro": {
       "slug": "black-forest-labs/flux-1.1-pro",
-      "role": "image clé (première image de la vidéo)",
+      "role": "image clé, génération précédente (repli)",
       "prix_usd": 0.04,
       "unite": "image",
+      "prix_source": "page Pricing de Replicate : 0,04 $ par image",
       "verifie": false,
       "entree": { "prompt": "{prompt}", "aspect_ratio": "{ratio}", "output_format": "png" },
       "negatif_dans_prompt": true
     }
   },
   "video": {
-    "kling-std": {
-      "slug": "kwaivgi/kling-v2.1",
-      "role": "exploration : beaucoup de variantes à bas coût",
-      "prix_usd": 0.05,
+    "kling-flash": {
+      "slug": "kwaivgi/kling-v4-flash",
+      "role": "exploration : variantes à bas coût (720p, avec son) ; le format vient de l'image de départ",
+      "prix_usd": 0.094,
       "unite": "seconde",
+      "prix_source": "page du modèle : 0,094 $/s avec une image de départ ou de référence ; durée de 3 à 20 s",
       "verifie": false,
       "durees": [5, 10],
-      "entree": { "prompt": "{prompt}", "negative_prompt": "{negatif}", "start_image": "{image}", "duration": "{duree}", "mode": "standard" }
-    },
-    "kling-pro": {
-      "slug": "kwaivgi/kling-v2.1",
-      "role": "version finale du meilleur plan",
-      "prix_usd": 0.09,
-      "unite": "seconde",
-      "verifie": false,
-      "durees": [5, 10],
-      "entree": { "prompt": "{prompt}", "negative_prompt": "{negatif}", "start_image": "{image}", "duration": "{duree}", "mode": "pro" }
-    },
-    "seedance-pro": {
-      "slug": "bytedance/seedance-1-pro",
-      "role": "comparaison : bon suivi des mouvements de caméra",
-      "prix_usd": 0.06,
-      "unite": "seconde",
-      "verifie": false,
-      "durees": [5, 10],
-      "entree": { "prompt": "{prompt}", "image": "{image}", "duration": "{duree}", "aspect_ratio": "{ratio}", "resolution": "1080p", "camera_fixed": false },
+      "entree": { "prompt": "{prompt}", "start_image": "{image}", "duration": "{duree}" },
       "negatif_dans_prompt": true
     },
-    "veo-fast": {
-      "slug": "google/veo-3-fast",
-      "role": "contrôle haut de gamme, à utiliser en dernier",
-      "prix_usd": 0.15,
+    "kling-4": {
+      "slug": "kwaivgi/kling-v4.0",
+      "role": "version finale du meilleur plan (1080p)",
+      "prix_usd": 0.235,
       "unite": "seconde",
+      "prix_source": "page du modèle : 0,157 $/s en 720p, 0,235 $/s en 1080p ; champ de résolution à confirmer par --verifier",
       "verifie": false,
-      "durees": [8],
-      "entree": { "prompt": "{prompt}", "negative_prompt": "{negatif}", "image": "{image}", "resolution": "1080p" }
+      "durees": [5, 10],
+      "entree": { "prompt": "{prompt}", "start_image": "{image}", "duration": "{duree}", "resolution": "1080p" },
+      "negatif_dans_prompt": true
+    },
+    "veo-lite": {
+      "slug": "google/veo-3.1-lite",
+      "role": "comparaison à bas coût",
+      "prix_usd": 0.08,
+      "unite": "seconde",
+      "prix_source": "page du modèle : 0,05 $/s en 720p, 0,08 $/s en 1080p",
+      "verifie": false,
+      "durees": [4, 6, 8],
+      "entree": { "prompt": "{prompt}", "negative_prompt": "{negatif}", "image": "{image}", "duration": "{duree}", "resolution": "1080p", "generate_audio": false }
+    },
+    "veo-fast": {
+      "slug": "google/veo-3.1-fast",
+      "role": "contrôle haut de gamme, à utiliser en dernier",
+      "prix_usd": null,
+      "unite": "seconde",
+      "prix_source": "prix non trouvé : lire la page du modèle",
+      "verifie": false,
+      "durees": [4, 6, 8],
+      "entree": { "prompt": "{prompt}", "negative_prompt": "{negatif}", "image": "{image}", "duration": "{duree}", "resolution": "1080p", "generate_audio": false }
     }
   }
 }

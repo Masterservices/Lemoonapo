@@ -136,39 +136,60 @@ Limites :
 
 Prérequis :
 
-1. Un jeton Replicate dans `REPLICATE_API_TOKEN` (ou injecté par le proxy du conteneur).
-2. L'accès réseau à `api.replicate.com`.
-3. Les prix vérifiés dans `modeles.json` (`verifie: true`). Le script refuse un prix non vérifié.
+1. Le jeton Replicate. Deux façons :
+   - comme **secret réseau** de l'environnement, pour l'hôte `api.replicate.com` (le proxy l'ajoute à chaque requête ; le jeton n'apparaît jamais dans le conteneur) ;
+   - ou dans la variable `REPLICATE_API_TOKEN`.
+2. L'accès réseau aux hôtes `api.replicate.com`, `replicate.delivery` et `pbxt.replicate.delivery` (fichiers produits).
+3. Derrière un proxy : lancer Node avec `NODE_USE_ENV_PROXY=1`. Le script refuse de partir sans cette variable.
+4. Les prix confirmés dans `modeles.json` (`verifie: true`). Le script refuse un modèle sans prix ou au prix non vérifié.
 
 Commandes :
 
 ```bash
-# Une fois : fixer le budget total (USD)
+# 1. Contrôle gratuit (aucune génération) : jeton, compte, hôte des fichiers produits,
+#    existence de chaque modèle, noms et valeurs des champs d'entrée (9:16, durées)
+NODE_USE_ENV_PROXY=1 node studio-video/replicate.mjs --verifier
+
+# 2. Une fois : fixer le budget total (USD)
 node studio-video/replicate.mjs --budget 20
 
-# Essai à blanc : affiche la requête et le coût, n'envoie rien
-node studio-video/replicate.mjs --plan studio-video/plans/p1-marche-contre-suivi.json --etape image --modele flux-pro
+# 3. Essai à blanc : affiche la requête et le coût, n'envoie rien
+node studio-video/replicate.mjs --plan studio-video/plans/p1-marche-contre-suivi.json --etape image --modele flux-2-pro
 
-# Envoi réel (ajouter NODE_USE_ENV_PROXY=1 derrière un proxy)
-node studio-video/replicate.mjs --plan … --etape image --modele flux-pro --variantes 2 --run
-node studio-video/replicate.mjs --plan … --etape video --modele kling-std --image studio-video/sorties/p1…/image-….png --variantes 3 --run
+# 4. Envoi réel
+NODE_USE_ENV_PROXY=1 node studio-video/replicate.mjs --plan … --etape image --modele flux-2-pro --variantes 2 --run
+NODE_USE_ENV_PROXY=1 node studio-video/replicate.mjs --plan … --etape video --modele kling-flash --image <image.png> --variantes 3 --run
 
-# Bilan : dépensé, reste, par plan, par modèle
+# 5. Bilan : dépensé, reste, par plan, par modèle
 node studio-video/replicate.mjs --bilan
 ```
 
-Le script écrit chaque appel dans `depenses.json` **avant** l'envoi. Un appel interrompu compte donc comme dépensé. Le script refuse tout appel qui dépasse le budget.
+Image de départ (`--image`) : une URL, ou un fichier local. Un fichier de 256 Ko ou moins part dans la requête. Un fichier plus grand passe par l'API Files de Replicate, au moment de l'envoi seulement. Une image de la voie A (par exemple `sorties/p2…/blender/final/f_0031.png`) peut servir d'image de départ.
+
+Garde-fous de `--run`, dans cet ordre :
+
+1. Budget fixé.
+2. Prix connu et vérifié.
+3. Dépensé + coût estimé ≤ budget.
+4. `NODE_USE_ENV_PROXY=1` si un proxy est défini.
+5. `replicate.delivery` joignable. Sinon, rien ne part : on paierait une vidéo impossible à télécharger.
+
+Le script écrit chaque appel dans `depenses.json` **avant** l'envoi. Un appel interrompu compte donc comme dépensé. Après le succès, il écrit l'URL du fichier produit (`url_sortie`) **avant** le téléchargement : si le téléchargement échoue, le fichier reste récupérable.
 
 ### Partage du budget
 
-| Part | Usage | Modèle |
-|---|---|---|
-| 10 % | images clés (2 par plan) | `flux-pro` |
-| 50 % | exploration (3 variantes par plan) | `kling-std` |
-| 30 % | version finale du meilleur plan | `kling-pro` ou `veo-fast` |
-| 10 % | réserve | — |
+Prix relevés le 2026-12-04 sur les pages de replicate.com, non vérifiés (voir `modeles.json`) :
 
-Ordre de grandeur pour P1 à P3 avec les prix non vérifiés de `modeles.json` : environ 5 USD pour un tour complet. Un budget de 15 à 20 USD permet trois tours de correction.
+| Part | Usage | Modèle | Prix | Coût par tour (P1 à P3) |
+|---|---|---|---|---|
+| 10 % | images clés (2 par plan) | `flux-2-pro` | ≈ 0,03 USD / image | 6 × 0,03 ≈ 0,18 USD |
+| 50 % | exploration (3 variantes de 5 s par plan) | `kling-flash` | 0,094 USD / s | 9 × 0,47 ≈ 4,23 USD |
+| 30 % | version finale 1080p du meilleur plan | `kling-4` (ou `veo-lite`) | 0,235 USD / s | 1 à 2 × 1,18 ≈ 1,18 à 2,35 USD |
+| 10 % | réserve | — | — | — |
+
+Un tour complet coûte environ 5,6 à 6,8 USD. Un budget de 20 USD permet environ trois tours de correction.
+
+Premier essai de bout en bout : une image `flux-2-pro` (≈ 0,03 USD), puis une vidéo `kling-flash` de 5 s (≈ 0,47 USD).
 
 ## 6. Grille de notation (identique pour A et B)
 
