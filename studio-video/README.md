@@ -64,17 +64,69 @@ Le trench mi-mollet est un choix voulu : un tissu long montre vite si le rendu r
 
 ## 4. Test 1 — motion design 3D réaliste (voie A)
 
-Outil : Blender en Python (`pip install bpy`, rendu sans écran). Le plan sert de cahier des charges.
+Outil : Blender 5 en module Python (`bpy`), rendu Cycles sur CPU, sans écran. Le plan sert de cahier des charges.
 
-1. **Personnage** : avatar réaliste MPFB (MakeHuman pour Blender, ressources CC0). Proportions adultes selon Anima.
-2. **Mouvement** : capture de mouvement libre (fichier BVH) pour la marche. Pour la danse, animation clé par clé, compte par compte, selon la fiche Cadence.
-3. **Tenue** : trench modélisé, simulé comme tissu (poids 260 g/m², longueur 108 cm). Contrôle Charnière au coude, à l'épaule, au genou.
-4. **Caméra** : trajectoire C-019 en images clés. La caméra recule à la vitesse de la marche (environ 1,5 pas par seconde à 90 bpm).
-5. **Rendu** : 1080 × 1920, 25 i/s, 125 images pour 5 s.
-6. **Avantage Lemoon** : la position 3D de chaque vêtement est connue. Le script peut donc placer les **tags produits exacts** sur chaque image.
+Installer une fois :
+
+```bash
+pip install bpy                                      # Blender 5.x en module Python (Python 3.13)
+bash studio-video/blender/telecharger_ressources.sh  # avatar, squelette, poids : projet MakeHuman, licence CC0
+```
+
+Rendre :
+
+```bash
+# 1. Contrôle : 4 images de la vidéo (environ 1 min)
+python3 studio-video/blender/rendu.py --plan studio-video/plans/p1-marche-contre-suivi.json --qualite apercu --images 1,30,60,100
+# 2. Aperçu : 540 × 960, 125 images (environ 20 min sur 4 cœurs)
+python3 studio-video/blender/rendu.py --plan studio-video/plans/p1-marche-contre-suivi.json --qualite apercu
+# 3. Final : 1080 × 1920, flou de bouger
+python3 studio-video/blender/rendu.py --plan studio-video/plans/p1-marche-contre-suivi.json --qualite final
+# 4. Contrôle des tags : dessine les tags sur la vidéo
+python3 studio-video/blender/apercu_tags.py studio-video/sorties/p1-marche-contre-suivi/blender/apercu
+```
+
+Sorties dans `studio-video/sorties/<id>/blender/<qualité>/` : la vidéo `<id>.mp4`, les images et `tags.json`.
+
+### Une fonction par fiche
+
+`rendu.py` lit les 5 références du plan. Chaque référence appelle une fonction du registre. Une fiche sans fonction arrête le script avec un message clair.
+
+| Couche | Fiche | Fonction | Ce qu'elle fait |
+|---|---|---|---|
+| Personnage | V-001#personnage | `Avatar` | Maillage MakeHuman, femme adulte (25 ans, trois origines à 1/3), squelette de 53 os, poids de peau. |
+| Tenue | Atelier V-001 | `tenue_v001` | Les vêtements réutilisent les sommets de l'avatar : pantalon fuselé, maille, mocassins, haut du trench, ceinture. La jupe du trench est un tissu simulé, épinglé de la taille aux hanches. |
+| Mouvement | Anima D-001 | `marche_anima_d001` | Marche procédurale : attaque talon, déroulé, poussée ; jambes en IK ; bassin à la hauteur qui garde la jambe d'appui presque tendue ; rotation du bassin, contre-rotation des épaules, balancier des bras. |
+| Caméra | Travelling C-019, C-021 | `camera_c019`, `camera_c021` | C-019 : la caméra recule à la vitesse de la marche (50 mm, 3,35 m, 1,40 m de haut, plongée 7°). |
+| Décor | libre:studio-neutre | `studio` | Cyclorama gris, trois lumières douces qui suivent le sujet. |
+
+Pour P2 et P3, il faut d'abord écrire la fonction de Cadence D-001 (bounce step). Le reste ne change pas.
+
+Points techniques à garder :
+
+1. **Pré-course** : la scène calcule 30 images avant l'image 1 de la vidéo. Le tissu a ainsi le temps de se poser.
+2. **Tissu cuit** : `rendu.py` cuit la simulation (bake) avant le rendu. Sans cela, le rendu perd le tissu.
+3. **Pôles des genoux** : le script essaie des angles et garde celui où le genou plie droit devant.
+4. **Peau** : seule la peau visible existe (visage, cou, mains, chevilles). Elle ne peut donc pas traverser les vêtements.
+
+### Tags produits exacts
+
+`tags.json` donne, pour chaque image de la vidéo, la position de chaque produit (en % depuis le coin haut-gauche) et sa visibilité :
+
+```json
+{ "fps": 25, "largeur": 1080, "hauteur": 1920, "origine": "haut-gauche, en %",
+  "images": [ { "i": 1, "tags": { "trench-sable": { "x": 41.2, "y": 38.5, "visible": true } } } ] }
+```
+
+Le script projette un point du vêtement sur l'image. Puis il lance un rayon depuis la caméra : si le corps cache le point, `visible` vaut `false`. Le feed Lemoon peut donc poser les tags sans détection ni saisie à la main.
 
 Coût : pas de coût par seconde. Le coût est le temps de calcul et le temps humain.
-Limite : le réalisme dépend de la qualité de l'avatar et du tissu. Le téléchargement des ressources demande l'accès réseau aux sites des ressources.
+
+Limites :
+
+1. L'avatar reste un mannequin : pas de texture de peau, pas de vrais cheveux, un visage neutre.
+2. Le trench est simplifié : pas de revers, de boutons, de pattes d'épaule ni d'empiècement.
+3. Chaque nouvelle fiche (tenue, mouvement, caméra) demande une fonction Python. Le premier plan coûte cher ; les suivants réutilisent les fonctions.
 
 ## 5. Test 2 — Replicate (voie B)
 

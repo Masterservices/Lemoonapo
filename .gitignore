@@ -3,3 +3,5 @@ dist
 *.log
 *.tsbuildinfo
 studio-video/sorties/
+studio-video/blender/cache/
+__pycache__/
