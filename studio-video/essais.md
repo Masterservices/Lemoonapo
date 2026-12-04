@@ -1,0 +1,38 @@
+# Essais — notes avec la grille
+
+Grille et seuil : voir `README.md`, section 6. Seuil : moyenne pondérée ≥ 3,5 et aucun critère < 2.
+
+## Essai A1 — P1 `p1-marche-contre-suivi`, voie A (Blender)
+
+- Date : 2026-12-04.
+- Plan : Atelier V-001 (trench sable mi-mollet ouvert), Anima D-001 (marche, 90 bpm), Travelling C-019 (contre-suivi), studio neutre.
+- Rendu : `rendu.py`, Cycles CPU, 25 i/s, 125 images (5 s), 9:16.
+- Sorties : `studio-video/sorties/p1-marche-contre-suivi/blender/{apercu,final}/` (vidéo, images, `tags.json`, vidéo des tags).
+
+| Critère | Poids | Note | Constat |
+|---|---|---|---|
+| Fidélité du vêtement | 3 | 3 | Couleur, longueur mi-mollet, devant ouvert, maille crème, pantalon encre fuselé, mocassins : présents. Absents : revers, 6 boutons, pattes d'épaule, empiècement, nœud de ceinture visible. |
+| Articulations (Charnière) | 2 | 3 | Genou et coude : pas de peau à travers le tissu. La jupe ne fusionne pas avec le pantalon. Épaule du trench un peu épaisse ; la main peut frôler le pan du trench. |
+| Mouvement conforme | 2 | 4 | Attaque talon, déroulé, poussée, rotation du bassin, balancier des bras, 90 bpm exact. Un peu raide : tête fixe, mains sans geste. |
+| Caméra conforme | 2 | 5 | Trajectoire C-019 exacte, horizon stable, cadrage en pied constant. |
+| Identité et anatomie | 2 | 3 | Même visage et mêmes proportions adultes du début à la fin (rendu calculé). Mais visage de mannequin, cheveux sculptés. |
+| Réalisme lumière et tissu | 1 | 2 | Le tissu a du poids et balance ; la lumière est cohérente. L'ensemble reste visiblement en 3D : pas de texture de peau ni de tissage. |
+| Prêt pour Lemoon | 1 | 5 | 9:16, 5 s, 25 i/s. Tags exacts à chaque image : trench 125/125, maille 125/125, pantalon 113/125 (caché par le pan du trench). |
+
+**Moyenne pondérée : 46 / 13 = 3,54.** Aucun critère < 2. Le seuil est atteint, de justesse.
+
+Mesures :
+
+| Mesure | Valeur |
+|---|---|
+| Coût par seconde gardée | 0 USD (calcul local) |
+| Temps machine | construction + tissu ≈ 1 min ; aperçu 540 × 960 ≈ 18 min ; final 1080 × 1920 : voir ci-dessous |
+| Temps humain | élevé pour ce premier plan : écrire les fonctions de la tenue, de la marche et de la caméra |
+| Taux de rejet | 0 (le rendu est déterministe : même plan, même vidéo) |
+
+Leçons pour la méthode :
+
+1. La voie A gagne sur le contrôle : caméra exacte, identité stable, tags exacts sans détection, coût nul par seconde.
+2. La voie A perd sur le réalisme : on voit une image de synthèse. Le critère « Réalisme » ne pèse que 1 dans la grille. Le seuil atteint ne dit donc pas que la vidéo est prête pour un feed de mode : à juger à l'œil.
+3. Les fonctions sont réutilisables. P2 (même tenue, autre mouvement) ne demande que la fonction Cadence D-001. Le coût humain baisse à chaque plan.
+4. Piste pour le test 2 (plus tard, quand vous le direz) : utiliser la vidéo A comme guide de mouvement et de caméra pour un modèle vidéo-vers-vidéo. Le modèle ajoute le réalisme ; la trajectoire reste celle de A, donc les tags de A restent justes.

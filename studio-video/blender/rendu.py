@@ -34,7 +34,7 @@ FIN_ANIM = 10 * FPS
 
 QUALITES = {
     "apercu": {"res": (540, 960), "samples": 12, "flou": False},
-    "final": {"res": (1080, 1920), "samples": 48, "flou": True},
+    "final": {"res": (1080, 1920), "samples": 16, "flou": True},
 }
 
 BRAS = ("upperarm", "lowerarm")
@@ -261,6 +261,20 @@ class Avatar:
         cy = sum(p.y for p in pts) / len(pts)
         return cx, cy, max(abs(p.x - cx) for p in pts), max(abs(p.y - cy) for p in pts)
 
+    def normales(self):
+        """Normale de chaque sommet du corps au repos (moyenne des faces voisines)."""
+        if not hasattr(self, "_normales"):
+            n = defaultdict(Vector)
+            for f, g in zip(self.faces, self.groupe_face):
+                if g != "body":
+                    continue
+                p = [Vector(self.verts[i]) for i in f]
+                fn = (p[1] - p[0]).cross(p[2] - p[0])
+                for i in f:
+                    n[i] += fn
+            self._normales = {i: v.normalized() for i, v in n.items() if v.length > 0}
+        return self._normales
+
     def etendue(self, z, cx, cy, demi=0.015):
         """Demi-largeur, profondeur avant et profondeur arrière du corps à la hauteur z, autour du centre (cx, cy). Bras exclus."""
         pts = [self.verts[i] for i in self.groupes["body"]
@@ -287,44 +301,77 @@ class Avatar:
         return poids
 
 
-def draper_devant(av, indices, z_bas, z_haut, largeur=0.015, r_pont=0.05, r_flou=0.035):
-    """Le devant d'un manteau ne colle pas à la poitrine. 1) Il tombe droit depuis le point le plus en avant,
-    puis rentre vers la taille ceinturée (z_bas). 2) Tendu, il passe par-dessus les creux et efface les pointes :
-    filtre « minimum » puis moyenne dans le plan x-z (le résultat reste toujours devant le corps).
-    Retourne {indice: nouveau y}."""
-    colonnes = defaultdict(list)
-    devant = []
+def enveloppe_convexe(points):
+    """Enveloppe convexe 2D (chaîne monotone d'Andrew), sens trigonométrique."""
+    pts = sorted(set(points))
+    if len(pts) < 3:
+        return pts
+
+    def tour(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    bas, haut = [], []
+    for p in pts:
+        while len(bas) >= 2 and tour(bas[-2], bas[-1], p) <= 0:
+            bas.pop()
+        bas.append(p)
+    for p in reversed(pts):
+        while len(haut) >= 2 and tour(haut[-2], haut[-1], p) <= 0:
+            haut.pop()
+        haut.append(p)
+    return bas[:-1] + haut[:-1]
+
+
+def rayon_vers(poly, c, d):
+    """Distance du point c au bord du polygone convexe poly, dans la direction d (vecteur unitaire 2D)."""
+    best = 0.0
+    for k in range(len(poly)):
+        px, py = poly[k]
+        qx, qy = poly[(k + 1) % len(poly)]
+        ex, ey = qx - px, qy - py
+        den = d[0] * ey - d[1] * ex
+        if abs(den) < 1e-12:
+            continue
+        wx, wy = px - c[0], py - c[1]
+        t = (wx * ey - wy * ex) / den
+        u = (wx * d[1] - wy * d[0]) / den
+        if t > 0 and -1e-9 <= u <= 1 + 1e-9:
+            best = max(best, t)
+    return best
+
+
+def tomber_du_buste(av, indices, z_bas, z_haut, centre, pas_z=0.01):
+    """Un manteau ne colle pas au corps sous la poitrine : il pend depuis le buste et fait pont sur les creux.
+    Chaque coupe horizontale du manteau, entre la ceinture (z_bas) et le haut du buste (z_haut), prend l'enveloppe
+    convexe des coupes du corps situées au-dessus d'elle ; près de la ceinture, il rentre (ceinturé).
+    Retourne {indice: (x, y)} pour les sommets déplacés (toujours vers l'extérieur)."""
+    cx, cy = centre
+    tranches = defaultdict(list)
+    for i in av.groupes["body"]:
+        x, y, z = av.verts[i]
+        if z_bas - 0.03 < z < z_haut + 0.01 and not av.dominant.get(i, "").startswith(BRAS + MAINS):
+            tranches[round(z / pas_z)].append((round(x, 4), round(y, 4)))
+    k_haut = round(z_haut / pas_z)
+    coques = {}
+
+    def coque(k):
+        if k not in coques:
+            coques[k] = enveloppe_convexe([p for kk in range(k - 2, k_haut + 1) for p in tranches.get(kk, ())])
+        return coques[k]
+
+    out = {}
     for i in indices:
         x, y, z = av.verts[i]
-        if y < -0.03 and z_bas < z < z_haut and not av.dominant.get(i, "").startswith(BRAS + MAINS):
-            colonnes[round(x / largeur)].append(i)
-            devant.append(i)
-    y1 = {i: av.verts[i][1] for i in devant}
-    for liste in colonnes.values():
-        liste.sort(key=lambda i: -av.verts[i][2])
-        i_apex = min(liste, key=lambda i: av.verts[i][1])
-        z_apex = av.verts[i_apex][2]
-        mini = 1e9
-        for i in liste:
-            _x, y, z = av.verts[i]
-            mini = min(mini, y)
-            if z < z_apex:
-                w = lisse((z - z_bas) / max(1e-6, z_apex - z_bas))
-                y1[i] = y + (mini - y) * w
-    kd = KDTree(len(devant))
-    for k, i in enumerate(devant):
-        kd.insert((av.verts[i][0], 0.0, av.verts[i][2]), k)
-    kd.balance()
-    plan = {i: (av.verts[i][0], 0.0, av.verts[i][2]) for i in devant}
-    pont = {i: min(y1[devant[k]] for _c, k, _d in kd.find_range(plan[i], r_pont)) for i in devant}
-    out = {}
-    for i in devant:
-        voisins = kd.find_range(plan[i], r_flou)
-        cible = sum(pont[devant[k]] for _c, k, _d in voisins) / len(voisins)
-        _x, y, z = av.verts[i]
-        # Raccord doux sur les côtés (y proche de -0,03) et en haut, près du col.
-        w = lisse((-0.03 - y) / 0.03) * lisse((z_haut - z) / 0.06)
-        out[i] = y + (cible - y) * w
+        if not (z_bas < z < z_haut) or av.dominant.get(i, "").startswith(BRAS + MAINS):
+            continue
+        dx, dy = x - cx, y - cy
+        r = math.hypot(dx, dy)
+        if r < 1e-6:
+            continue
+        cible = rayon_vers(coque(round(z / pas_z)), (cx, cy), (dx / r, dy / r))
+        w = lisse((z - z_bas) / 0.10)
+        r2 = r + max(0.0, cible - r) * w
+        if r2 > r + 1e-4:
+            out[i] = (cx + dx * r2 / r, cy + dy * r2 / r)
     return out
 
 
@@ -390,15 +437,40 @@ def tenue_v001(av, arm, scene):
             return True
         return not (c.y < -0.02 and abs(c.x) < 0.055)
     faces_trench = av.faces_de("body", haut_trench)
-    tombe = draper_devant(av, {i for f in faces_trench for i in f}, z_taille - 0.03, z_cou)
+    # Haut du buste : le point du devant le plus en avant (hors bras), plus 2 cm.
+    devant_torse = [i for i in av.groupes["body"] if 0.04 < abs(av.verts[i][0]) < 0.13 and z_taille < av.verts[i][2] < z_cou - 0.05
+                    and not av.dominant.get(i, "").startswith(BRAS + MAINS)]
+    z_buste = av.verts[min(devant_torse, key=lambda i: av.verts[i][1])][2]
+    cx_t, cy_t, _rx, _ry = av.coupe(z_buste)
+    tombe = tomber_du_buste(av, {i for f in faces_trench for i in f}, z_taille - 0.03, z_buste + 0.02, (cx_t, cy_t))
+
+    # Bord du devant : 1) les sommets du bord (arêtes à une seule face) vont exactement à 6,2 cm du milieu : bord droit ;
+    # 2) la bande 3,5–8 cm est ramenée sur 6,8–8 cm (ordre gardé, aucune face ne se replie) ;
+    # 3) la bande est mise à plat, au niveau du tissu situé juste à côté (8–11 cm) : plus de pli sur la poitrine.
+    def bande(i, x, y, z):
+        return y < -0.02 and abs(x) < 0.08 and z_taille - 0.02 < z < z_cou - 0.02 and not av.dominant.get(i, "").startswith(BRAS)
+    aretes = defaultdict(int)
+    for f in faces_trench:
+        for a, b2 in zip(f, f[1:] + f[:1]):
+            aretes[(min(a, b2), max(a, b2))] += 1
+    bord = {i for (a, b2), n in aretes.items() if n == 1 for i in (a, b2) if bande(i, *av.verts[i])}
+    niveau = defaultdict(lambda: 1e9)   # (côté, tranche de 1 cm) -> y le plus en avant du tissu voisin
+    for i in {i for f in faces_trench for i in f}:
+        x, y, z = av.verts[i]
+        if 0.08 <= abs(x) <= 0.11 and y < -0.02:
+            cle = (x > 0, round(z / 0.01))
+            niveau[cle] = min(niveau[cle], tombe[i][1] if i in tombe else y)
 
     def forme_trench(i, p):
         if i in tombe:
-            p.y = tombe[i]
-        # Bord du devant droit (et non en escalier) : la bande 3,5–8 cm du milieu est ramenée sur 6,2–8 cm.
-        # Le remappage garde l'ordre des sommets : aucune face ne se replie.
-        if p.y < -0.02 and abs(p.x) < 0.08 and not av.dominant.get(i, "").startswith(BRAS):
-            p.x = math.copysign(0.062 + (max(abs(p.x), 0.035) - 0.035) * (0.08 - 0.062) / (0.08 - 0.035), p.x)
+            p.x, p.y = tombe[i]
+        x, _y, z = av.verts[i]
+        if bande(i, x, p.y, z):
+            voisins = [niveau[(x > 0, round(z / 0.01) + k)] for k in (-1, 0, 1)]
+            ref = min(voisins)
+            if ref < 1e8:
+                p.y = min(p.y, ref)
+            p.x = math.copysign(0.062 if i in bord else 0.068 + (max(abs(x), 0.035) - 0.035) * (0.08 - 0.068) / (0.08 - 0.035), x)
         return p
     trench, idx_trench = av.piece("Trench", faces_trench, arm, sable, ecart=0.022, forme=forme_trench)
     objets["trench"] = trench
