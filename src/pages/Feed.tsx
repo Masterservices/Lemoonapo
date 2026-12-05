@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, Bookmark, Box, Heart, MessageCircle, Music2, Plus, ScanLine, Send, Share2, ShoppingBag, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Bookmark, Box, Heart, MessageCircle, Music2, Plus, ScanLine, Send, Share2, ShoppingBag, Volume2, VolumeX, X } from "lucide-react";
 import LookScene from "../components/LookScene";
 import ProductThumb from "../components/ProductThumb";
 import Sheet from "../components/Sheet";
@@ -85,6 +85,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
   const store = useStore();
   const creator = creatorById(look.creatorId);
   const [userPaused, setUserPaused] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
   const [scan, setScan] = useState<ScanState | null>(null);
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const lastTap = useRef(0);
@@ -145,7 +146,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
   const tags = (
     <>
       {look.tags.map((t) => {
-        const a = anchorFor(t.slot, look.outfit);
+        const a = look.video?.anchors[t.productId] ?? anchorFor(t.slot, look.outfit);
         const p = productById(t.productId);
         const right = a.x < 50;
         return (
@@ -196,6 +197,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
       <LookScene
         look={look}
         paused={paused}
+        muted={!soundOn}
         highlight={scan && scan.phase !== "aim" ? scan.slot : null}
         onFigureClick={onFigureClick}
         overlay={
@@ -208,7 +210,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
 
       {/* barre de progression */}
       <div className={`absolute inset-x-3 top-[max(52px,calc(env(safe-area-inset-top)+44px))] h-0.5 overflow-hidden rounded bg-white/20 ${paused ? "paused" : ""}`}>
-        {active && <div className="progress h-full bg-white/90" />}
+        {active && <div className="progress h-full bg-white/90" style={look.video ? { animationDuration: `${look.video.duration}s` } : undefined} />}
       </div>
 
       {userPaused && !scan && (
@@ -249,6 +251,11 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
         <RailButton label={compact(look.shares)} onClick={share} aria="Partager">
           <Share2 size={28} />
         </RailButton>
+        {look.video && (
+          <RailButton label={soundOn ? "Son" : "Muet"} onClick={() => setSoundOn((s) => !s)} aria={soundOn ? "Couper le son" : "Activer le son"}>
+            {soundOn ? <Volume2 size={28} /> : <VolumeX size={28} />}
+          </RailButton>
+        )}
         <RailButton label="Scan" onClick={() => setScan(scan ? null : { phase: "aim" })} aria="Fashion Scan" highlight={!!scan}>
           <ScanLine size={28} />
         </RailButton>

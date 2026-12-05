@@ -56,8 +56,22 @@ export interface LookTag {
   confirmed: boolean;
 }
 
+/** Vraie vidéo à la place de la silhouette animée. */
+export interface LookVideo {
+  /** Chemin dans public/, sans barre au début (base Vite "./"). */
+  src: string;
+  poster: string;
+  /** Durée en secondes, pour la barre de progression. */
+  duration: number;
+  /** Position des tags par produit, en % de la boîte de la silhouette. */
+  anchors: Record<string, { x: number; y: number }>;
+  /** Mention affichée sur la vidéo, par exemple « Vidéo générée par IA ». */
+  label?: string;
+}
+
 export interface Look {
   id: string;
+  video?: LookVideo;
   creatorId: string;
   caption: string;
   music: string;
@@ -86,6 +100,9 @@ const C = {
   terracotta: { name: "Terracotta", hex: "#c0603d" },
   emeraude: { name: "Émeraude", hex: "#1f7a5c" },
   citron: { name: "Citron", hex: "#e8d75a" },
+  brique: { name: "Brique", hex: "#9b4a2f" },
+  ecru: { name: "Écru", hex: "#e6dcc6" },
+  anthracite: { name: "Anthracite", hex: "#3b3b3f" },
 };
 
 const M = {
@@ -173,6 +190,28 @@ export const PRODUCTS: Product[] = [
     match: "alternative", commission: 0.08, stock: 80, model3d: false,
     description: "Alternative plus accessible aux sneakers de la vidéo.",
   },
+  {
+    id: "p-surchemise-brique", name: "Surchemise Brique", brand: "Night Shift", supplier: "Maille & Co (Ksar Hellal)", supplierVerified: true,
+    price: 79, kind: "jacket", colors: [C.brique, C.olive, C.noir], sizes: ["S", "M", "L", "XL"],
+    materials: [M.coton, M.lin],
+    match: "identique", commission: 0.12, stock: 36, model3d: true,
+    description: "Surchemise en velours côtelé, coupe droite et boîte, col chemise, cinq pressions, deux poches à rabat.",
+  },
+  {
+    id: "p-tee-ecru", name: "Tee Épais", brand: "Lune Basics", supplier: "Coton Sud (Monastir)", supplierVerified: true,
+    price: 32, kind: "tee", colors: [C.ecru, C.blanc, C.noir], sizes: ["S", "M", "L", "XL"],
+    materials: [M.coton],
+    match: "identique", commission: 0.1, stock: 140, model3d: true,
+    description: "T-shirt épais 220 g/m², col rond côtelé, épaule légèrement tombée.",
+  },
+  {
+    id: "p-pantalon-large", name: "Pantalon Large Ardoise", brand: "Night Shift", supplier: "Maille & Co (Ksar Hellal)", supplierVerified: true,
+    price: 75, kind: "pants", colors: [C.anthracite, C.noir, C.sable], sizes: ["36", "38", "40", "42", "44"],
+    materials: [M.coton, M.maille],
+    lengths: [{ id: "cheville", label: "Cheville", delta: 0 }, { id: "longue", label: "Long", delta: 5 }],
+    match: "identique", commission: 0.12, stock: 30, model3d: true,
+    description: "Pantalon large taille haute à une pince, tombé lourd, ourlet droit.",
+  },
 ];
 
 export const CREATORS: Creator[] = [
@@ -185,6 +224,35 @@ export const CREATORS: Creator[] = [
 export const ME = "c-ines";
 
 export const LOOKS: Look[] = [
+  {
+    id: "v-6", creatorId: "c-yanis", caption: "Glissé puis tour pivot en surchemise velours brique 🔥 Touchez un vêtement pour l'acheter", music: "Boom-bap 96 — Studio Lemoon",
+    bg: ["#2a2622", "#8a7f74"], skin: "#c69a7a", hair: "#1a1410", hairStyle: "short",
+    video: {
+      src: "videos/s1-seedance.mp4",
+      poster: "videos/s1-seedance.jpg",
+      duration: 4.06,
+      label: "Vidéo générée par IA",
+      anchors: {
+        "p-surchemise-brique": { x: 30, y: 40 },
+        "p-tee-ecru": { x: 52, y: 50 },
+        "p-pantalon-large": { x: 54, y: 64 },
+        "p-sneak-gravite": { x: 60, y: 77 },
+      },
+    },
+    outfit: {
+      top: { productId: "p-surchemise-brique", color: "#9b4a2f" },
+      bottom: { productId: "p-pantalon-large", color: "#3b3b3f", length: "longue" },
+      shoes: { productId: "p-sneak-gravite", color: "#efe9df" },
+    },
+    tags: [
+      { productId: "p-surchemise-brique", slot: "top", confirmed: true },
+      { productId: "p-tee-ecru", slot: "top", confirmed: true },
+      { productId: "p-pantalon-large", slot: "bottom", confirmed: true },
+      { productId: "p-sneak-gravite", slot: "shoes", confirmed: true },
+    ],
+    likes: 3120, shares: 87,
+    comments: [{ id: "k8", author: "@adam.k", text: "Le tour avec la surchemise qui s'ouvre 👌" }],
+  },
   {
     id: "v-1", creatorId: "c-ines", caption: "Robe Aube pour un dîner d'été 🌙 Touchez la robe pour la voir en 3D", music: "Lumière douce — Sami R.",
     bg: ["#3b1f3a", "#d77a8a"], skin: "#c98b63", hair: "#2a1a14", hairStyle: "long",
