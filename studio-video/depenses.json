@@ -112,6 +112,34 @@
       "prediction_id": "zne7pys1hnrmr0d28mwsckxx58",
       "url_sortie": "https://backend.composio.dev/api/v3/sl/tmDeWoAHF4",
       "sortie": null
+    },
+    {
+      "date": "2026-12-05T22:26:00Z",
+      "plan": "a1-affilie-etsy-amazon",
+      "etape": "video",
+      "modele": "seedance-2.5",
+      "slug": "bytedance/seedance-2.5",
+      "variante": 1,
+      "duree_s": 4,
+      "cout_estime_usd": 0.925,
+      "statut": "succeeded",
+      "prediction_id": "cfmttp84qdrmy0d29178qbkmdw",
+      "url_sortie": null,
+      "sortie": "public/videos/a1-affilie.mp4"
+    },
+    {
+      "date": "2026-12-05T22:25:00Z",
+      "plan": "a1-affilie-etsy-amazon",
+      "etape": "recherche produits",
+      "modele": "getanyapi etsy/amazon",
+      "slug": "composio/GETANYAPI",
+      "variante": 1,
+      "duree_s": null,
+      "cout_estime_usd": 0.012,
+      "statut": "succeeded",
+      "prediction_id": null,
+      "url_sortie": null,
+      "sortie": "studio-video/affiliate/candidats.jpg"
     }
   ]
 }

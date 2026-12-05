@@ -34,7 +34,34 @@ export interface Product {
   stock: number;
   model3d: boolean;
   description: string;
+  /** Article vendu sur une autre plateforme : Lemoon renvoie vers la fiche par un lien affilié. */
+  external?: ExternalListing;
 }
+
+export interface ExternalListing {
+  platform: "Etsy" | "Amazon";
+  /** Fiche du produit sur la plateforme. */
+  url: string;
+  /** Lien affilié. Vide tant que le compte affilié n'existe pas : on ouvre alors `url`. */
+  affiliateUrl?: string;
+  currency: "USD";
+  images: string[];
+  shop: string;
+  rating?: number;
+  reviews?: number;
+  /** Design imprimé à la demande (Printify, Printful…) par le vendeur. */
+  printOnDemand?: boolean;
+  details: string[];
+}
+
+/** Prix affiché, dans la devise de la plateforme pour un article externe. */
+export const priceLabel = (p: Product) =>
+  p.external
+    ? p.price.toLocaleString("fr-FR", { style: "currency", currency: p.external.currency, maximumFractionDigits: 2 })
+    : eur(p.price);
+
+/** Lien d'achat d'un article externe : le lien affilié s'il existe. */
+export const buyUrl = (p: Product) => p.external?.affiliateUrl || p.external?.url || "";
 
 export interface Creator {
   id: string;
@@ -83,7 +110,7 @@ export interface LookVideo {
   poster: string;
   /** Durée en secondes, pour la barre de progression. */
   duration: number;
-  /** Position des tags par produit, en % de la boîte de la silhouette. */
+  /** Position des tags par produit, en % de la boîte de la silhouette. Produit absent : pas de tag flottant. */
   anchors: Record<string, { x: number; y: number }>;
   /** Mention affichée sur la vidéo, par exemple « Vidéo générée par IA ». */
   label?: string;
@@ -264,6 +291,72 @@ export const PRODUCTS: Product[] = [
     match: "alternative", commission: 0.1, stock: 25, model3d: false,
     description: "Mocassins en cuir vernis noir, semelle fine. Alternative proche de la paire vue en vidéo.",
   },
+
+  /* Look affilié A1 : articles réels, relevés le 2026-12-05. Prix en USD, commission indicative. */
+  {
+    id: "x-chore-olive", name: "Chore jacket olive", brand: "Wolf Vintage", supplier: "WolfVintageClothing (Royaume-Uni)", supplierVerified: true,
+    price: 101.8, kind: "jacket", colors: [{ name: "Olive foncé", hex: "#3f3d2a" }], sizes: ["XS", "S", "L", "XL", "2XL", "4XL"],
+    materials: [{ id: "coton", label: "Twill de coton", delta: 0 }],
+    match: "identique", commission: 0.04, stock: 17, model3d: false,
+    description: "Veste de travail style français des années 60. Twill de coton épais, col en velours camel, boutons en bois, coupe ajustée.",
+    external: {
+      platform: "Etsy", url: "https://www.etsy.com/listing/735960183", currency: "USD", shop: "WolfVintageClothing", rating: 5, reviews: 13,
+      images: [
+        "https://i.etsystatic.com/6858395/r/il/44371e/1893242853/il_fullxfull.1893242853_9eob.jpg",
+        "https://i.etsystatic.com/6858395/r/il/8d71ce/1893243283/il_fullxfull.1893243283_u9ll.jpg",
+        "https://i.etsystatic.com/6858395/r/il/e1e336/8041830439/il_fullxfull.8041830439_hey2.jpg",
+      ],
+      details: ["100 % twill de coton épais", "Col en velours côtelé camel", "Boutons en bois posés à la main", "2 poches avant", "Expédiée du Royaume-Uni"],
+    },
+  },
+  {
+    id: "x-tee-lineart", name: "Tee dessin au trait", brand: "Mugteemedley", supplier: "mugteemedley (impression à la demande)", supplierVerified: true,
+    price: 23.06, kind: "tee", colors: [{ name: "Ivoire", hex: "#ece3cf" }], sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL"],
+    materials: [{ id: "coton", label: "Coton", delta: 0 }],
+    match: "identique", commission: 0.04, stock: 6993, model3d: false,
+    description: "Dessin au trait original de l'artiste Prakash, imprimé en noir sur un tee Comfort Colors® 1717 ivoire.",
+    external: {
+      platform: "Etsy", url: "https://www.etsy.com/listing/4357623244", currency: "USD", shop: "mugteemedley", printOnDemand: true,
+      images: [
+        "https://i.etsystatic.com/46094702/r/il/5c009b/7185697023/il_fullxfull.7185697023_e8us.jpg",
+        "https://i.etsystatic.com/46094702/r/il/0200da/7185640859/il_fullxfull.7185640859_exkd.jpg",
+        "https://i.etsystatic.com/46094702/r/il/35161e/7137679554/il_fullxfull.7137679554_62e4.jpg",
+      ],
+      details: ["Design original, impression noire", "Comfort Colors® 1717, 100 % coton US", "Teint en pièce, coupe unisexe", "Fait à la commande, expédié sous 1 semaine"],
+    },
+  },
+  {
+    id: "x-pantalon-brun", name: "Pantalon brun à pinces", brand: "Susclude", supplier: "Susclude (Amazon)", supplierVerified: true,
+    price: 29.99, kind: "pants", colors: [{ name: "Brun", hex: "#6e5238" }], sizes: ["S", "M", "L", "XL", "2XL"],
+    materials: [{ id: "coton", label: "Toile fluide", delta: 0 }],
+    match: "identique", commission: 0.04, stock: 50, model3d: false,
+    description: "Pantalon taille haute, pinces, jambe large et droite. Coupe ample « old money ».",
+    external: {
+      platform: "Amazon", url: "https://www.amazon.com/dp/B0F93LNXBJ", currency: "USD", shop: "Susclude", rating: 4.2, reviews: 490,
+      images: [
+        "https://m.media-amazon.com/images/I/6198zfajfGL.jpg",
+        "https://m.media-amazon.com/images/I/51DEfYZAxTL.jpg",
+        "https://m.media-amazon.com/images/I/41PUjIPt1NL.jpg",
+      ],
+      details: ["Taille haute à pinces", "Jambe large et droite", "Coupe ample", "Plusieurs couleurs et tailles sur la fiche"],
+    },
+  },
+  {
+    id: "x-club-c", name: "Club C 85 Vintage crème", brand: "Reebok", supplier: "Amazon.com", supplierVerified: true,
+    price: 84.95, kind: "sneakers", colors: [{ name: "Craie / gomme", hex: "#efe8da" }], sizes: ["40", "41", "42", "43", "44", "45"],
+    materials: [{ id: "cuir", label: "Cuir", delta: 0 }],
+    match: "identique", commission: 0.04, stock: 50, model3d: false,
+    description: "Sneaker de tennis rétro années 80. Cuir souple, semelle en gomme, doublure éponge.",
+    external: {
+      platform: "Amazon", url: "https://www.amazon.com/dp/B0DP3CXDVS", currency: "USD", shop: "Amazon.com", rating: 4.6, reviews: 2003,
+      images: [
+        "https://m.media-amazon.com/images/I/71LnEypUMAL.jpg",
+        "https://m.media-amazon.com/images/I/71yljcj+NtL.jpg",
+        "https://m.media-amazon.com/images/I/416RdHkkNgL.jpg",
+      ],
+      details: ["Tige en cuir souple", "Semelle extérieure en gomme", "Doublure éponge", "Pointures US 7 à 15"],
+    },
+  },
 ];
 
 export const CREATORS: Creator[] = [
@@ -276,6 +369,38 @@ export const CREATORS: Creator[] = [
 export const ME = "c-ines";
 
 export const LOOKS: Look[] = [
+  {
+    id: "v-8", creatorId: "c-yanis",
+    caption: "Chore jacket olive, tee dessin au trait, pantalon brun à pinces, Club C crème 🤎 Articles réels Etsy et Amazon. Touchez un vêtement.",
+    music: "Lo-fi house 100 — Studio Lemoon",
+    bg: ["#6f5f4d", "#d9c6ae"], skin: "#8d5a3b", hair: "#15100c", hairStyle: "short",
+    video: {
+      src: "videos/a1-affilie.mp4",
+      poster: "videos/a1-affilie.jpg",
+      duration: 4.06,
+      label: "Vidéo générée par IA",
+      anchors: {
+        // pas d'ancre pour les chaussures : les pieds sont sous la légende ; scan et « Shop the look » y mènent
+        "x-chore-olive": { x: 8, y: 40 },
+        "x-tee-lineart": { x: 57, y: 27 },
+        "x-pantalon-brun": { x: 62, y: 66 },
+      },
+      zones: a1Zones(),
+    },
+    outfit: {
+      top: { productId: "x-chore-olive", color: "#3f3d2a" },
+      bottom: { productId: "x-pantalon-brun", color: "#6e5238" },
+      shoes: { productId: "x-club-c", color: "#efe8da" },
+    },
+    tags: [
+      { productId: "x-chore-olive", slot: "top", confirmed: true },
+      { productId: "x-tee-lineart", slot: "top", confirmed: true },
+      { productId: "x-pantalon-brun", slot: "bottom", confirmed: true },
+      { productId: "x-club-c", slot: "shoes", confirmed: true },
+    ],
+    likes: 2870, shares: 61,
+    comments: [{ id: "k12", author: "@nour.vtg", text: "Le col velours avec le pantalon brun, parfait 🤎" }],
+  },
   {
     id: "v-6", creatorId: "c-yanis", caption: "Glissé puis tour pivot en surchemise velours brique 🔥 Touchez un vêtement pour l'acheter", music: "Boom-bap 96 — Studio Lemoon",
     bg: ["#2a2622", "#8a7f74"], skin: "#c69a7a", hair: "#1a1410", hairStyle: "short",
@@ -458,6 +583,41 @@ function b2Zones(): VideoZoneFrame[] {
       ["p-pantalon-encre", p[0] + 4, p[1] - 4, p[2], p[3]],
       ["p-trench-sable", ...j],
       ["p-pantalon-encre", ...p],
+    ] as VideoBox[],
+  }));
+}
+
+/**
+ * Zones de la vidéo A1 (Seedance, look affilié), relevées toutes les 0,25 s sur l'image 720×1280.
+ * Ordre : veste, tee (null si invisible, vue de dos ou de profil), pantalon, chaussures.
+ */
+function a1Zones(): VideoZoneFrame[] {
+  type B = [number, number, number, number];
+  const raw: [number, B, B | null, B, B][] = [
+    [0.0, [17, 79, 27, 56], [44, 52, 29, 56], [40, 67, 55, 87], [41, 64, 84, 91]],
+    [0.25, [21, 80, 27, 56], [50, 59, 29, 56], [42, 73, 55, 87], [41, 72, 84, 91]],
+    [0.5, [28, 82, 26, 56], [47, 59, 28, 56], [42, 75, 55, 87], [48, 73, 83, 91]],
+    [0.75, [25, 82, 26, 57], [48, 62, 28, 56], [37, 72, 55, 86], [48, 71, 83, 91]],
+    [1.0, [25, 85, 27, 57], [45, 58, 29, 56], [33, 62, 56, 89], [34, 59, 85, 93]],
+    [1.25, [19, 79, 27, 57], [46, 58, 29, 56], [31, 63, 56, 89], [32, 64, 84, 93]],
+    [1.5, [17, 67, 25, 57], [32, 42, 28, 57], [32, 67, 55, 90], [33, 70, 84, 93]],
+    [1.75, [13, 57, 24, 57], null, [22, 70, 56, 90], [19, 71, 83, 93]],
+    [2.0, [13, 71, 22, 55], null, [29, 63, 54, 89], [30, 61, 84, 93]],
+    [2.25, [19, 71, 22, 55], null, [27, 61, 54, 90], [24, 60, 85, 94]],
+    [2.5, [24, 72, 21, 55], null, [26, 63, 54, 91], [24, 64, 85, 94]],
+    [2.75, [26, 64, 21, 55], null, [28, 68, 54, 91], [29, 69, 86, 95]],
+    [3.0, [17, 68, 20, 55], [35, 56, 22, 54], [31, 66, 54, 91], [36, 67, 87, 95]],
+    [3.25, [17, 71, 20, 55], [33, 56, 21, 55], [33, 69, 54, 91], [34, 70, 88, 96]],
+    [3.5, [17, 75, 19, 56], [32, 58, 20, 55], [33, 69, 55, 92], [37, 70, 89, 97]],
+    [3.75, [17, 76, 19, 56], [34, 63, 20, 55], [32, 68, 55, 92], [35, 69, 89, 97]],
+  ];
+  return raw.map(([t, j, tee, p, s]) => ({
+    t,
+    boxes: [
+      ["x-club-c", ...s],
+      ...(tee ? [["x-tee-lineart", ...tee]] : []),
+      ["x-pantalon-brun", ...p],
+      ["x-chore-olive", ...j],
     ] as VideoBox[],
   }));
 }

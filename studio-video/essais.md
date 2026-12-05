@@ -231,3 +231,38 @@ Leçons :
 3. Pour 5 s ou plus sous 1 USD, il faut passer en 480p (0,103 USD/s).
 
 Total dépensé à ce jour : ≈ 2,65 USD sur 5 USD.
+
+## Essai A1 — look affilié, 4 articles réels (Etsy et Amazon)
+
+- Date : 2026-12-05. Demande : « Ok fait le test est choisi avec un bon goût ».
+- Idée testée : la vidéo montre des articles qui existent déjà sur une plateforme. Chaque vêtement ouvre sa vraie fiche. « Acheter » ouvre le lien affilié.
+- Palette choisie : olive, écru, brun, crème. Style workwear rétro, sobre.
+
+| Pièce | Article | Plateforme | Prix relevé |
+|---|---|---|---|
+| Veste | Chore jacket française, twill olive, col velours camel (WolfVintageClothing) | Etsy 735960183 | 101,80 USD |
+| T-shirt | Tee ivoire Comfort Colors, dessin au trait original (mugteemedley, impression à la demande) | Etsy 4357623244 | 23,06 USD |
+| Pantalon | Pantalon large à pinces, brun (Susclude) | Amazon B0F93LNXBJ | 29,99 USD |
+| Chaussures | Reebok Club C 85 Vintage, crème, semelle gomme | Amazon B0DP3CXDVS | 84,95 USD |
+
+- Recherche : GetAnyAPI via Composio (recherche Etsy et Amazon, puis fiches). Coût ≈ 0,012 USD.
+- Vidéo : `bytedance/seedance-2.5`, 720p, 9:16, 4 s, son généré, graine 2412. Les 4 photos produit sont passées en `reference_images` ([Image1] à [Image4]). Variante facturée : `non_video_in`, donc même prix que le texte seul.
+- Coût vidéo : 4 s × 0,2312 = 0,925 USD. Calcul : 149 s.
+- Sortie : `public/videos/a1-affilie.mp4` (636 Ko), planche `studio-video/affiliate/a1-planche.jpg`.
+
+Constat :
+
+1. Les 4 articles sont reconnaissables : col velours camel et boutons en bois, dessin au trait sur le tee, pantalon brun large, baskets crème à semelle gomme.
+2. Le visage reste le même sur 4 s. Les visages des photos de référence ne sont pas copiés.
+3. Danse conforme : pas latéraux, demi-tour de dos, retour et arrêt face caméra, main qui ouvre la veste.
+4. Cadre plein pied tenu du début à la fin : les chaussures restent visibles.
+5. Le logo Reebok n'apparaît pas (demandé dans le prompt).
+
+Intégration :
+
+1. Nouveau type `Product.external` (plateforme, URL, lien affilié, photos, boutique, note, détails, impression à la demande).
+2. Fiche « Acheter sur Etsy / Amazon » : photos réelles, détails, mention du lien affilié, « Complète le look ». Pas de panier Lemoon pour ces articles.
+3. Zones de scan relevées sur 16 images : 9 cas sur 9 justes au test.
+4. Pas d'étiquette flottante pour les chaussures : les pieds sont sous la légende. Le scan et « Shop the look » y mènent.
+
+Reste à faire : créer les comptes affiliés (Etsy via Awin, Amazon Partenaires), puis remplir `affiliateUrl`. Les prix doivent être relus chaque jour par la même API.

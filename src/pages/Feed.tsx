@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, Bookmark, Box, Heart, MessageCircle, Music2, Plus, ScanLine, Send, Share2, ShoppingBag, Volume2, VolumeX, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Bookmark, Box, ExternalLink, Heart, MessageCircle, Music2, Plus, ScanLine, Send, Share2, ShoppingBag, Volume2, VolumeX, X } from "lucide-react";
 import LookScene, { type VideoHit } from "../components/LookScene";
 import ProductThumb from "../components/ProductThumb";
 import Sheet from "../components/Sheet";
 import { anchorFor, slotAt, slotForKind } from "../components/Figure";
-import { LOOKS, PRODUCTS, compact, creatorById, eur, lookById, productAtVideo, productById, type Look, type Slot } from "../data/catalog";
+import { LOOKS, PRODUCTS, buyUrl, compact, creatorById, eur, lookById, priceLabel, productAtVideo, productById, type Look, type Slot } from "../data/catalog";
 import { useStore } from "../store";
 
 type SheetState =
@@ -53,7 +53,11 @@ export default function Feed() {
 
       <Sheet open={sheet?.type === "product"} onClose={() => setSheet(null)} title="Produit" tall>
         {sheet?.type === "product" && (
-          <ProductSheetBody productId={sheet.productId} lookId={sheet.lookId} onSwitch={(id) => setSheet({ ...sheet, productId: id })} />
+          productById(sheet.productId).external ? (
+            <ExternalSheet productId={sheet.productId} lookId={sheet.lookId} onSwitch={(id) => setSheet({ ...sheet, productId: id })} />
+          ) : (
+            <ProductSheetBody productId={sheet.productId} lookId={sheet.lookId} onSwitch={(id) => setSheet({ ...sheet, productId: id })} />
+          )
         )}
       </Sheet>
       <Sheet open={sheet?.type === "shop"} onClose={() => setSheet(null)} title="Shop the look">
@@ -161,7 +165,8 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
   const tags = (
     <>
       {look.tags.map((t) => {
-        const a = look.video?.anchors[t.productId] ?? anchorFor(t.slot, look.outfit);
+        const a = look.video ? look.video.anchors[t.productId] : anchorFor(t.slot, look.outfit);
+        if (!a) return null;
         const p = productById(t.productId);
         const right = a.x < 50;
         return (
@@ -183,7 +188,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
               className={`absolute top-1/2 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium backdrop-blur ${right ? "left-5" : "right-5"}`}
             >
               {!t.confirmed && <AlertTriangle size={11} className="text-amber-300" />}
-              {p.name} · {eur(p.price)}
+              {p.name} · {priceLabel(p)}
             </span>
           </button>
         );
@@ -305,6 +310,9 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
           <>
             <div className="flex items-center gap-2 font-semibold">
               {creator.handle}
+              {look.tags.some((t) => productById(t.productId).external) && (
+                <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Liens affiliés</span>
+              )}
               {look.sponsored && <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Sponsorisé · {look.sponsored}</span>}
             </div>
             <p className="mt-1 text-sm leading-snug text-white/90">{look.caption}</p>
@@ -395,7 +403,7 @@ function ScanPanel({ scan, look, tagConfirmed, onClose, onOpen }: { scan: ScanSt
             <span className="truncate font-semibold">{p.name}</span>
             <button onClick={onClose} aria-label="Fermer"><X size={16} /></button>
           </div>
-          <div className="text-xs text-white/70">{p.brand} · {eur(p.price)}</div>
+          <div className="text-xs text-white/70">{p.brand} · {priceLabel(p)}</div>
           <div className="mt-1.5 flex items-center gap-2 text-xs">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
               <div className={`h-full rounded-full ${low ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${confidence * 100}%` }} />
@@ -533,10 +541,78 @@ function ProductSheetBody({ productId, lookId, onSwitch }: { productId: string; 
   );
 }
 
+/** Fiche d'un article vendu sur une autre plateforme : photos réelles, détails, achat par lien affilié. */
+function ExternalSheet({ productId, lookId, onSwitch }: { productId: string; lookId: string; onSwitch: (id: string) => void }) {
+  const store = useStore();
+  const p = productById(productId);
+  const x = p.external!;
+  const look = lookById(lookId);
+  const others = look.tags.map((t) => productById(t.productId)).filter((o) => o.id !== p.id);
+  const buy = () => {
+    store.trackClick({ lookId, productId: p.id, creatorId: look.creatorId });
+    window.open(buyUrl(p), "_blank", "noopener,noreferrer");
+  };
+  return (
+    <div className="grid gap-4">
+      <div className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1">
+        {x.images.map((src, i) => (
+          <img key={src} src={src} alt={`${p.name}, photo ${i + 1}`} loading="lazy" referrerPolicy="no-referrer"
+            className="h-56 w-44 shrink-0 snap-start rounded-2xl bg-white object-cover" />
+        ))}
+      </div>
+      <div>
+        <div className="text-xs uppercase tracking-wider text-white/60">{x.platform} · {x.shop}</div>
+        <div className="font-display text-2xl font-bold leading-tight">{p.name}</div>
+        <div className="mt-1 flex items-baseline gap-2">
+          <span className="text-xl font-semibold">{priceLabel(p)}</span>
+          {x.rating !== undefined && (
+            <span className="text-xs text-white/70">★ {x.rating.toLocaleString("fr-FR")}{x.reviews ? ` · ${compact(x.reviews)} avis` : ""}</span>
+          )}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1 text-[10px] font-semibold uppercase">
+          <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300">Article de la vidéo</span>
+          {x.printOnDemand && <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-sky-300">Design imprimé à la demande</span>}
+        </div>
+      </div>
+      <p className="text-sm text-white/80">{p.description}</p>
+      <ul className="grid gap-1 text-sm text-white/80">
+        {x.details.map((d) => (
+          <li key={d} className="flex gap-2"><span className="text-moon">•</span>{d}</li>
+        ))}
+      </ul>
+      <p className="text-xs text-white/60">Tailles : {p.sizes.join(" · ")}. Vous choisissez la taille et vous payez sur {x.platform}.</p>
+      <button onClick={buy} className="flex items-center justify-center gap-2 rounded-full bg-moon py-3 font-semibold text-moon-ink">
+        <ExternalLink size={18} /> Acheter sur {x.platform}
+      </button>
+      <p className="text-[11px] leading-snug text-white/50">
+        Lien affilié : si vous achetez, Lemoon et le créateur touchent une commission, sans surcoût pour vous. Prix relevé le 5 déc. 2026 ; le prix final est celui de {x.platform}.
+        {!x.affiliateUrl && " Démo : le compte affilié n'est pas encore activé, le bouton ouvre la fiche normale."}
+      </p>
+      {others.length > 0 && (
+        <div>
+          <div className="mb-2 text-sm font-semibold">Complète le look</div>
+          <div className="no-scrollbar flex gap-3 overflow-x-auto">
+            {others.map((o) => (
+              <button key={o.id} onClick={() => onSwitch(o.id)} className="w-24 shrink-0 text-left">
+                <ProductThumb product={o} className="h-28 w-24 rounded-xl" />
+                <div className="mt-1 truncate text-xs font-medium">{o.name}</div>
+                <div className="text-xs text-white/60">{priceLabel(o)}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ShopLook({ lookId, onPick }: { lookId: string; onPick: (productId: string) => void }) {
   const store = useStore();
   const look = lookById(lookId);
-  const total = look.tags.reduce((a, t) => a + productById(t.productId).price, 0);
+  const items = look.tags.map((t) => productById(t.productId));
+  const total = Math.round(items.reduce((a, p) => a + p.price, 0) * 100) / 100;
+  // même devise pour tout le look : on formate le total comme le premier article
+  const totalLabel = priceLabel({ ...items[0], price: total });
   return (
     <div className="grid gap-3">
       {look.tags.map((t) => {
@@ -551,13 +627,13 @@ function ShopLook({ lookId, onPick }: { lookId: string; onPick: (productId: stri
               <div className="text-xs text-white/60">{p.brand}</div>
               <div className="mt-1 text-[10px] font-semibold uppercase"><MatchBadge match={p.match} /></div>
             </div>
-            <div className="font-semibold">{eur(p.price)}</div>
+            <div className="font-semibold">{priceLabel(p)}</div>
           </button>
         );
       })}
       <div className="flex justify-between border-t border-white/10 pt-3 text-sm text-white/70">
         <span>Le look complet</span>
-        <span className="font-semibold text-white">{eur(total)}</span>
+        <span className="font-semibold text-white">{totalLabel}</span>
       </div>
     </div>
   );
