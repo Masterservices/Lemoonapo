@@ -1,10 +1,11 @@
 import { lazy, Suspense } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { Home, ShoppingBag, Sparkles, BarChart3 } from "lucide-react";
+import { Home, ShoppingBag, Sparkles, BarChart3, Shirt } from "lucide-react";
 import Feed from "./pages/Feed";
 import Cart from "./pages/Cart";
 import Creator from "./pages/Creator";
 import Studio from "./pages/Studio";
+import Design from "./pages/Design";
 import { useStore } from "./store";
 
 // La page produit charge Three.js : on la charge seulement quand elle est ouverte.
@@ -18,6 +19,7 @@ function BottomNav() {
   return (
     <nav className="absolute inset-x-0 bottom-0 z-30 flex border-t border-white/10 bg-ink/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
       <NavLink to="/" end className={cls}><Home size={22} />Feed</NavLink>
+      <NavLink to="/design" className={cls}><Shirt size={22} />Design</NavLink>
       <NavLink to="/studio" className={cls}><Sparkles size={22} />AI Studio</NavLink>
       <NavLink to="/cart" className={cls}>
         <span className="relative">
@@ -55,6 +57,7 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/creator" element={<Creator />} />
           <Route path="/studio" element={<Studio />} />
+          <Route path="/design" element={<Design />} />
         </Routes>
       </div>
       {showNav && <BottomNav />}
