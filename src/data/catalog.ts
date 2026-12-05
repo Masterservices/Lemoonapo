@@ -123,6 +123,9 @@ const C = {
   brique: { name: "Brique", hex: "#9b4a2f" },
   ecru: { name: "Écru", hex: "#e6dcc6" },
   anthracite: { name: "Anthracite", hex: "#3b3b3f" },
+  trench: { name: "Trench", hex: "#c9a77c" },
+  creme: { name: "Crème", hex: "#efe6d2" },
+  encre: { name: "Encre", hex: "#1c2236" },
 };
 
 const M = {
@@ -232,6 +235,35 @@ export const PRODUCTS: Product[] = [
     match: "identique", commission: 0.12, stock: 30, model3d: true,
     description: "Pantalon large taille haute à une pince, tombé lourd, ourlet droit.",
   },
+  {
+    id: "p-trench-sable", name: "Trench Sable", brand: "Maison Selva", supplier: "Atelier Selva (Tunis)", supplierVerified: true,
+    price: 189, kind: "jacket", colors: [C.trench, C.noir, C.olive], sizes: ["34", "36", "38", "40", "42"],
+    materials: [M.coton, M.lin],
+    match: "identique", commission: 0.1, stock: 18, model3d: true,
+    description: "Trench long croisé en gabardine de coton, pattes d'épaule, ceinture nouée, boutons corne.",
+  },
+  {
+    id: "p-maille-creme", name: "Pull Fin Crème", brand: "Lune Basics", supplier: "Maille & Co (Ksar Hellal)", supplierVerified: true,
+    price: 49, kind: "tee", colors: [C.creme, C.noir, C.sable], sizes: ["XS", "S", "M", "L"],
+    materials: [M.maille, M.coton],
+    match: "identique", commission: 0.1, stock: 64, model3d: true,
+    description: "Pull col rond en maille fine, coupe droite, à porter sous un manteau.",
+  },
+  {
+    id: "p-pantalon-encre", name: "Pantalon Cigarette Encre", brand: "Maison Selva", supplier: "Atelier Selva (Tunis)", supplierVerified: true,
+    price: 69, kind: "pants", colors: [C.encre, C.noir, C.sable], sizes: ["34", "36", "38", "40", "42"],
+    materials: [M.coton],
+    lengths: [{ id: "cheville", label: "Cheville", delta: 0 }, { id: "longue", label: "Long", delta: 5 }],
+    match: "identique", commission: 0.12, stock: 40, model3d: true,
+    description: "Pantalon droit taille haute, coupe cigarette à la cheville.",
+  },
+  {
+    id: "p-mocassin-noir", name: "Mocassins Vernis", brand: "Pas Léger", supplier: "Chaussures Cap Bon", supplierVerified: true,
+    price: 89, kind: "sneakers", colors: [C.noir, C.indigo], sizes: ["36", "37", "38", "39", "40", "41"],
+    materials: [M.cuir],
+    match: "alternative", commission: 0.1, stock: 25, model3d: false,
+    description: "Mocassins en cuir vernis noir, semelle fine. Alternative proche de la paire vue en vidéo.",
+  },
 ];
 
 export const CREATORS: Creator[] = [
@@ -273,6 +305,36 @@ export const LOOKS: Look[] = [
     ],
     likes: 3120, shares: 87,
     comments: [{ id: "k8", author: "@adam.k", text: "Le tour avec la surchemise qui s'ouvre 👌" }],
+  },
+  {
+    id: "v-7", creatorId: "c-sarah", caption: "Trench sable en marche face caméra ✨ Touchez un vêtement pour l'acheter", music: "Pas pressés — Studio Lemoon",
+    bg: ["#5b6066", "#c9ccd0"], skin: "#e0b49a", hair: "#4a2c1c", hairStyle: "long",
+    video: {
+      src: "videos/b2-trench.mp4",
+      poster: "videos/b2-trench.jpg",
+      duration: 5.04,
+      label: "Vidéo générée par IA",
+      anchors: {
+        "p-trench-sable": { x: 16, y: 50 },
+        "p-maille-creme": { x: 50, y: 14 },
+        "p-pantalon-encre": { x: 50, y: 62 },
+        "p-mocassin-noir": { x: 64, y: 84 },
+      },
+      zones: b2Zones(),
+    },
+    outfit: {
+      top: { productId: "p-trench-sable", color: "#c9a77c" },
+      bottom: { productId: "p-pantalon-encre", color: "#1c2236", length: "cheville" },
+      shoes: { productId: "p-mocassin-noir", color: "#1d1d22" },
+    },
+    tags: [
+      { productId: "p-trench-sable", slot: "top", confirmed: true },
+      { productId: "p-maille-creme", slot: "top", confirmed: true },
+      { productId: "p-pantalon-encre", slot: "bottom", confirmed: true },
+      { productId: "p-mocassin-noir", slot: "shoes", confirmed: false },
+    ],
+    likes: 5410, shares: 164,
+    comments: [{ id: "k9", author: "@lina.d", text: "Le trench tombe parfaitement 😍" }],
   },
   {
     id: "v-1", creatorId: "c-ines", caption: "Robe Aube pour un dîner d'été 🌙 Touchez la robe pour la voir en 3D", music: "Lumière douce — Sami R.",
@@ -356,4 +418,46 @@ function s1Zones(): VideoZoneFrame[] {
     [3.75, [["T", 44, 64, 22, 45], ["Pc", 44, 64, 50, 100], ["J", 17, 85, 19, 65], ["P", 28, 76, 50, 100]]],
   ];
   return raw.map(([t, boxes]) => ({ t, boxes: boxes.map(([k, x0, x1, y0, y1]) => [id[k], x0, x1, y0, y1] as VideoBox) }));
+}
+
+/**
+ * Zones de la vidéo B2 (trench), relevées toutes les 0,25 s sur l'image 720×1280.
+ * Par image : trench [x0, x1, y0, y1], maille, pantalon, mocassins.
+ * Priorité : mocassins, maille, pantalon visible entre les pans, trench, pantalon sous l'ourlet.
+ */
+function b2Zones(): VideoZoneFrame[] {
+  type B = [number, number, number, number];
+  const raw: [number, B, B, B, B][] = [
+    [0.0, [22, 78, 16, 74], [39, 56, 19, 38], [37, 69, 38, 82], [33, 74, 78, 98]],
+    [0.25, [21, 76, 16, 72], [39, 56, 18, 38], [37, 66, 38, 82], [37, 65, 82, 97]],
+    [0.5, [19, 73, 16, 73], [34, 53, 18, 40], [34, 58, 40, 90], [36, 58, 87, 96]],
+    [0.75, [20, 71, 16, 73], [38, 53, 18, 40], [34, 58, 40, 90], [33, 57, 88, 97]],
+    [1.0, [16, 77, 15, 73], [37, 55, 17, 40], [37, 59, 40, 87], [36, 58, 83, 95]],
+    [1.25, [22, 80, 15, 73], [39, 59, 17, 40], [37, 67, 40, 88], [37, 65, 87, 96]],
+    [1.5, [21, 80, 15, 73], [38, 57, 17, 38], [37, 61, 40, 87], [37, 61, 85, 96]],
+    [1.75, [19, 80, 14, 73], [39, 56, 17, 38], [33, 61, 37, 87], [35, 61, 86, 98]],
+    [2.0, [21, 71, 14, 73], [34, 50, 17, 38], [32, 61, 38, 88], [33, 61, 86, 97]],
+    [2.25, [17, 73, 14, 73], [40, 54, 17, 38], [36, 62, 40, 87], [36, 62, 86, 96]],
+    [2.5, [21, 77, 14, 73], [40, 57, 17, 38], [36, 66, 40, 87], [36, 62, 86, 96]],
+    [2.75, [24, 79, 14, 73], [44, 61, 17, 38], [38, 68, 38, 88], [38, 64, 87, 98]],
+    [3.0, [19, 80, 14, 73], [39, 56, 17, 38], [35, 65, 40, 88], [37, 65, 86, 97]],
+    [3.25, [21, 84, 14, 73], [37, 54, 17, 38], [32, 61, 38, 88], [34, 61, 87, 97]],
+    [3.5, [17, 74, 14, 71], [37, 56, 17, 38], [31, 63, 38, 85], [35, 63, 84, 96]],
+    [3.75, [17, 80, 14, 72], [39, 56, 17, 38], [34, 61, 38, 85], [36, 58, 84, 96]],
+    [4.0, [23, 78, 14, 73], [41, 60, 17, 36], [34, 64, 38, 88], [38, 64, 86, 97]],
+    [4.25, [18, 79, 14, 73], [34, 53, 17, 36], [34, 66, 40, 88], [38, 62, 86, 98]],
+    [4.5, [20, 76, 14, 73], [37, 53, 17, 38], [31, 61, 40, 85], [31, 59, 84, 97]],
+    [4.75, [19, 72, 14, 73], [39, 56, 17, 38], [30, 61, 40, 85], [31, 63, 84, 97]],
+  ];
+  return raw.map(([t, j, m, p, s]) => ({
+    t,
+    boxes: [
+      ["p-mocassin-noir", ...s],
+      ["p-maille-creme", ...m],
+      // pantalon visible entre les pans ouverts : zone resserrée de 4 points de chaque côté
+      ["p-pantalon-encre", p[0] + 4, p[1] - 4, p[2], p[3]],
+      ["p-trench-sable", ...j],
+      ["p-pantalon-encre", ...p],
+    ] as VideoBox[],
+  }));
 }
