@@ -57,7 +57,27 @@ export interface LookTag {
 }
 
 /** Vraie vidéo à la place de la silhouette animée. */
+/** Zone d'un produit sur une image de la vidéo, en % du cadre vidéo : [productId, x0, x1, y0, y1]. */
+export type VideoBox = [string, number, number, number, number];
+
+/** Zones relevées à un instant t (s). Ordre = priorité : la première zone touchée gagne. */
+export interface VideoZoneFrame {
+  t: number;
+  boxes: VideoBox[];
+}
+
+/** Produit sous le point (x, y) en % du cadre vidéo, à l'instant t. */
+export function productAtVideo(zones: VideoZoneFrame[], t: number, x: number, y: number): string | null {
+  if (!zones.length) return null;
+  let frame = zones[0];
+  for (const f of zones) if (Math.abs(f.t - t) < Math.abs(frame.t - t)) frame = f;
+  const hit = frame.boxes.find(([, x0, x1, y0, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+  return hit ? hit[0] : null;
+}
+
 export interface LookVideo {
+  /** Zones des vêtements, relevées image par image (scan). */
+  zones?: VideoZoneFrame[];
   /** Chemin dans public/, sans barre au début (base Vite "./"). */
   src: string;
   poster: string;
@@ -238,6 +258,7 @@ export const LOOKS: Look[] = [
         "p-pantalon-large": { x: 54, y: 64 },
         "p-sneak-gravite": { x: 60, y: 77 },
       },
+      zones: s1Zones(),
     },
     outfit: {
       top: { productId: "p-surchemise-brique", color: "#9b4a2f" },
@@ -309,3 +330,30 @@ export const eur = (n: number) =>
 
 export const compact = (n: number) =>
   n >= 1000 ? (n / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " k" : String(n);
+
+/**
+ * Zones de la vidéo S1 (Seedance), relevées toutes les 0,25 s sur l'image 720×1280.
+ * J = surchemise, T = tee, P = pantalon, Pc = pantalon visible entre les pans ouverts, S = sneakers.
+ */
+function s1Zones(): VideoZoneFrame[] {
+  const id: Record<string, string> = { J: "p-surchemise-brique", T: "p-tee-ecru", P: "p-pantalon-large", Pc: "p-pantalon-large", S: "p-sneak-gravite" };
+  const raw: [number, [string, number, number, number, number][]][] = [
+    [0.0, [["S", 56, 86, 72, 84], ["J", 46, 81, 21, 53], ["P", 47, 80, 50, 79]]],
+    [0.25, [["S", 42, 87, 72, 84], ["J", 41, 80, 20, 55], ["P", 43, 81, 52, 79]]],
+    [0.5, [["S", 42, 81, 72, 83], ["J", 37, 80, 19, 52], ["P", 39, 78, 50, 79]]],
+    [0.75, [["S", 37, 78, 71, 83], ["J", 33, 76, 19, 52], ["P", 37, 71, 50, 78]]],
+    [1.0, [["S", 45, 71, 72, 84], ["J", 30, 77, 17, 52], ["P", 37, 69, 50, 79]]],
+    [1.25, [["S", 40, 73, 71, 83], ["J", 20, 84, 17, 52], ["P", 34, 70, 50, 78]]],
+    [1.5, [["S", 15, 81, 76, 87], ["J", 12, 90, 16, 51], ["P", 19, 77, 45, 82]]],
+    [1.75, [["S", 25, 84, 76, 87], ["J", 3, 75, 16, 52], ["P", 29, 74, 46, 80]]],
+    [2.0, [["S", 26, 58, 76, 91], ["J", 2, 100, 17, 50], ["P", 33, 70, 46, 82]]],
+    [2.25, [["S", 22, 67, 77, 91], ["J", 25, 100, 15, 49], ["P", 28, 67, 45, 82]]],
+    [2.5, [["T", 58, 69, 17, 40], ["S", 30, 84, 85, 95], ["J", 28, 98, 15, 49], ["P", 32, 73, 46, 88]]],
+    [2.75, [["T", 39, 70, 21, 42], ["S", 32, 90, 89, 98], ["Pc", 40, 70, 42, 100], ["J", 5, 92, 16, 53], ["P", 34, 75, 42, 92]]],
+    [3.0, [["T", 37, 69, 18, 43], ["S", 30, 88, 94, 100], ["Pc", 38, 70, 43, 100], ["J", 6, 100, 15, 52], ["P", 34, 84, 42, 96]]],
+    [3.25, [["T", 41, 69, 18, 43], ["S", 30, 88, 96, 100], ["Pc", 41, 69, 45, 100], ["J", 14, 92, 14, 57], ["P", 31, 85, 43, 97]]],
+    [3.5, [["T", 44, 64, 20, 42], ["Pc", 44, 64, 47, 100], ["J", 18, 88, 17, 61], ["P", 28, 76, 47, 100]]],
+    [3.75, [["T", 44, 64, 22, 45], ["Pc", 44, 64, 50, 100], ["J", 17, 85, 19, 65], ["P", 28, 76, 50, 100]]],
+  ];
+  return raw.map(([t, boxes]) => ({ t, boxes: boxes.map(([k, x0, x1, y0, y1]) => [id[k], x0, x1, y0, y1] as VideoBox) }));
+}

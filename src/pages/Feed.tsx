@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, BadgeCheck, Bookmark, Box, Heart, MessageCircle, Music2, Plus, ScanLine, Send, Share2, ShoppingBag, Volume2, VolumeX, X } from "lucide-react";
-import LookScene from "../components/LookScene";
+import LookScene, { type VideoHit } from "../components/LookScene";
 import ProductThumb from "../components/ProductThumb";
 import Sheet from "../components/Sheet";
 import { anchorFor, slotAt, slotForKind } from "../components/Figure";
-import { LOOKS, PRODUCTS, compact, creatorById, eur, lookById, productById, type Look, type Slot } from "../data/catalog";
+import { LOOKS, PRODUCTS, compact, creatorById, eur, lookById, productAtVideo, productById, type Look, type Slot } from "../data/catalog";
 import { useStore } from "../store";
 
 type SheetState =
@@ -71,8 +71,13 @@ export default function Feed() {
 interface ScanState {
   phase: "aim" | "scanning" | "result";
   slot?: Slot | null;
+  /** Produit trouvé (vidéo réelle : zones relevées image par image). */
+  productId?: string | null;
   x?: number;
   y?: number;
+  /** Point touché en % de l'écran (vidéo réelle). */
+  sx?: number;
+  sy?: number;
 }
 
 function hash(s: string) {
@@ -130,6 +135,16 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
     window.setTimeout(() => setScan((s) => (s ? { phase: "result", slot, x, y } : s)), 1300);
   };
 
+  const onVideoClick = (hit: VideoHit, e: React.MouseEvent) => {
+    if (!scan || scan.phase !== "aim" || !look.video?.zones) return;
+    e.stopPropagation();
+    const productId = productAtVideo(look.video.zones, hit.t, hit.vx, hit.vy);
+    const slot = productId ? (look.tags.find((t) => t.productId === productId)?.slot ?? null) : null;
+    const next: ScanState = { phase: "scanning", slot, productId, sx: hit.sx, sy: hit.sy };
+    setScan(next);
+    window.setTimeout(() => setScan((s) => (s ? { ...next, phase: "result" } : s)), 1300);
+  };
+
   const share = async () => {
     const url = `${location.origin}${location.pathname}#/?v=${look.id}`;
     try {
@@ -184,13 +199,19 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
           <div className="absolute inset-0 overflow-hidden rounded-xl bg-moon/10">
             <div className="scanline absolute inset-x-0 h-0.5 bg-moon shadow-[0_0_16px_4px_rgba(245,215,122,.7)]" />
           </div>
-          <div className="pulse-ring absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-moon" style={{ left: `${scan.x}%`, top: `${scan.y}%` }} />
+          {scan.x !== undefined && (
+            <div className="pulse-ring absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-moon" style={{ left: `${scan.x}%`, top: `${scan.y}%` }} />
+          )}
         </>
       )}
     </>
   );
 
-  const scanTag = scan?.slot ? look.tags.find((t) => t.slot === scan.slot) : undefined;
+  const scanTag = scan?.productId
+    ? look.tags.find((t) => t.productId === scan.productId)
+    : scan?.slot
+      ? look.tags.find((t) => t.slot === scan.slot)
+      : undefined;
 
   return (
     <div className="absolute inset-0 select-none" onClick={onSceneTap}>
@@ -200,6 +221,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
         muted={!soundOn}
         highlight={scan && scan.phase !== "aim" ? scan.slot : null}
         onFigureClick={onFigureClick}
+        onVideoClick={onVideoClick}
         overlay={
           <>
             {!scan && tags}
@@ -207,6 +229,10 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
           </>
         }
       />
+
+      {scan?.phase === "scanning" && scan.sx !== undefined && (
+        <div className="pulse-ring pointer-events-none absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-moon" style={{ left: `${scan.sx}%`, top: `${scan.sy}%` }} />
+      )}
 
       {/* barre de progression */}
       <div className={`absolute inset-x-3 top-[max(52px,calc(env(safe-area-inset-top)+44px))] h-0.5 overflow-hidden rounded bg-white/20 ${paused ? "paused" : ""}`}>
@@ -261,8 +287,17 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
         </RailButton>
       </div>
 
+      {/* visée du scan : en haut, pour laisser le bas (chaussures) libre */}
+      {scan?.phase === "aim" && (
+        <div className="float-up absolute left-1/2 top-[max(88px,calc(env(safe-area-inset-top)+80px))] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-black/70 py-1.5 pl-3 pr-2 text-xs backdrop-blur" onClick={(e) => e.stopPropagation()}>
+          <ScanLine size={14} className="text-moon" />
+          <span>Touchez un vêtement</span>
+          <button onClick={() => setScan(null)} aria-label="Quitter le scan" className="grid h-5 w-5 place-items-center rounded-full bg-white/15"><X size={12} /></button>
+        </div>
+      )}
+
       {/* bas : légende ou résultat du scan */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-10 pr-20">
+      <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-10 pr-20 ${scan?.phase === "aim" ? "hidden" : ""}`}>
         <div className="pointer-events-auto" onClick={(e) => e.stopPropagation()}>
         {scan ? (
           <ScanPanel scan={scan} look={look} tagConfirmed={scanTag?.confirmed} onClose={() => setScan(null)} onOpen={openProduct} />
@@ -314,7 +349,7 @@ function ScanPanel({ scan, look, tagConfirmed, onClose, onOpen }: { scan: ScanSt
           <span className="flex items-center gap-2 font-semibold text-moon"><ScanLine size={18} /> Fashion Scan</span>
           <button onClick={onClose} aria-label="Quitter le scan"><X size={18} /></button>
         </div>
-        <p className="mt-1 text-sm text-white/85">La vidéo est en pause. Touchez un vêtement sur la silhouette.</p>
+        <p className="mt-1 text-sm text-white/85">La vidéo est en pause. Touchez un vêtement sur la personne.</p>
       </div>
     );
   if (scan.phase === "scanning")
@@ -326,7 +361,13 @@ function ScanPanel({ scan, look, tagConfirmed, onClose, onOpen }: { scan: ScanSt
       </div>
     );
 
-  const item = scan.slot ? look.outfit[scan.slot] : undefined;
+  const outfitItem = scan.slot ? look.outfit[scan.slot] : undefined;
+  const item =
+    scan.productId !== undefined
+      ? scan.productId
+        ? { productId: scan.productId, color: outfitItem?.productId === scan.productId ? outfitItem.color : productById(scan.productId).colors[0]?.hex }
+        : undefined
+      : outfitItem;
   if (!item)
     return (
       <div className="float-up rounded-2xl bg-black/70 p-4 backdrop-blur">
@@ -340,7 +381,7 @@ function ScanPanel({ scan, look, tagConfirmed, onClose, onOpen }: { scan: ScanSt
     );
 
   const p = productById(item.productId);
-  const h = hash(look.id + scan.slot);
+  const h = hash(look.id + (scan.productId ?? scan.slot));
   const confirmed = tagConfirmed ?? false;
   const confidence = confirmed ? 0.9 + (h % 8) / 100 : 0.58 + (h % 14) / 100;
   const low = confidence < 0.75;

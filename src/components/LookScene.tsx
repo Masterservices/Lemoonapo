@@ -11,10 +11,20 @@ interface Props {
   /** Calque posé exactement sur la silhouette (tags, scan). */
   overlay?: ReactNode;
   onFigureClick?: (xPct: number, yPct: number, e: MouseEvent) => void;
+  /** Clic sur une vraie vidéo : point en % du cadre vidéo (vx, vy), en % de l'écran (sx, sy), instant t (s). */
+  onVideoClick?: (hit: VideoHit, e: MouseEvent) => void;
+}
+
+export interface VideoHit {
+  vx: number;
+  vy: number;
+  sx: number;
+  sy: number;
+  t: number;
 }
 
 /** Une vidéo : la vraie vidéo du look si elle existe, sinon la silhouette animée. */
-export default function LookScene({ look, paused, muted = true, highlight, overlay, onFigureClick }: Props) {
+export default function LookScene({ look, paused, muted = true, highlight, overlay, onFigureClick, onVideoClick }: Props) {
   const [c0, c1] = look.bg;
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -28,7 +38,33 @@ export default function LookScene({ look, paused, muted = true, highlight, overl
   }, [paused, look.video?.src]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: `radial-gradient(120% 75% at 50% 18%, ${c1}, ${c0} 72%)` }}>
+    <div
+      className="absolute inset-0 overflow-hidden"
+      style={{ background: `radial-gradient(120% 75% at 50% 18%, ${c1}, ${c0} 72%)` }}
+      onClick={(e) => {
+        const v = videoRef.current;
+        if (!look.video || !v || !onVideoClick) return;
+        // object-cover : la vidéo remplit le cadre et déborde sur un axe.
+        const r = e.currentTarget.getBoundingClientRect();
+        const vw = v.videoWidth || 720;
+        const vh = v.videoHeight || 1280;
+        const scale = Math.max(r.width / vw, r.height / vh);
+        const dx = (r.width - vw * scale) / 2;
+        const dy = (r.height - vh * scale) / 2;
+        const px = e.clientX - r.left;
+        const py = e.clientY - r.top;
+        onVideoClick(
+          {
+            vx: ((px - dx) / (vw * scale)) * 100,
+            vy: ((py - dy) / (vh * scale)) * 100,
+            sx: (px / r.width) * 100,
+            sy: (py / r.height) * 100,
+            t: v.currentTime,
+          },
+          e,
+        );
+      }}
+    >
       {look.video ? (
         <>
           <video
@@ -65,7 +101,8 @@ export default function LookScene({ look, paused, muted = true, highlight, overl
       <div
         className="absolute bottom-[17%] left-1/2 aspect-[1/2] h-[72%] -translate-x-1/2"
         onClick={(e) => {
-          if (!onFigureClick) return;
+          // Vraie vidéo : le clic remonte au cadre entier (onVideoClick).
+          if (!onFigureClick || look.video) return;
           const r = e.currentTarget.getBoundingClientRect();
           onFigureClick(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100, e);
         }}
