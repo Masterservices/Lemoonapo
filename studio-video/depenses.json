@@ -42,6 +42,62 @@
       "prediction_id": "aate5vstgxrmt0d28m4tybp37m",
       "url_sortie": "https://backend.composio.dev/api/v3/sl/pj_p5-e3DI",
       "sortie": null
+    },
+    {
+      "date": "2026-12-05T07:30:00Z",
+      "plan": "p2-bounce-contre-suivi (B2)",
+      "etape": "video",
+      "modele": "kling-flash",
+      "slug": "kwaivgi/kling-v4-flash",
+      "variante": 1,
+      "duree_s": 5.04,
+      "cout_estime_usd": 0.635,
+      "statut": "succeeded",
+      "prediction_id": "tg7ykmc1psrmw0d28mateg0pv8",
+      "url_sortie": "https://backend.composio.dev/api/v3/sl/kAQkvAyQDa",
+      "sortie": null
+    },
+    {
+      "date": "2026-12-05T07:45:00Z",
+      "plan": "danse-groupe-v002",
+      "etape": "image",
+      "modele": "flux-2-pro",
+      "slug": "black-forest-labs/flux-2-pro",
+      "variante": 1,
+      "duree_s": null,
+      "cout_estime_usd": 0.03,
+      "statut": "succeeded",
+      "prediction_id": "ab40fqqemnrmt0d28mqbcxt960",
+      "url_sortie": null,
+      "sortie": null
+    },
+    {
+      "date": "2026-12-05T07:53:00Z",
+      "plan": "danse-groupe-v002",
+      "etape": "image",
+      "modele": "flux-2-pro",
+      "slug": "black-forest-labs/flux-2-pro",
+      "variante": 1,
+      "duree_s": null,
+      "cout_estime_usd": 0.03,
+      "statut": "succeeded",
+      "prediction_id": "v64w7zmjnsrmy0d28mrthjw7hr",
+      "url_sortie": "https://backend.composio.dev/api/v3/sl/qDhJjUk_Qe",
+      "sortie": null
+    },
+    {
+      "date": "2026-12-05T07:55:00Z",
+      "plan": "danse-groupe-v002",
+      "etape": "video",
+      "modele": "kling-flash",
+      "slug": "kwaivgi/kling-v4-flash",
+      "variante": 1,
+      "duree_s": 5.04,
+      "cout_estime_usd": 0.474,
+      "statut": "succeeded",
+      "prediction_id": "h049h5sx7srmw0d28mst1hj4sg",
+      "url_sortie": "https://backend.composio.dev/api/v3/sl/Nt-nN6cJQW",
+      "sortie": null
     }
   ]
 }

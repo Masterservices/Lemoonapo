@@ -101,11 +101,13 @@ Leçons pour la méthode :
 | Articulations (Charnière) | 2 | 4 | Genoux et coudes sans cassure visible sur la planche de 8 images. À confirmer sur la vidéo en pleine taille. |
 | Mouvement conforme | 2 | 3 | Petits pas alternés, pieds au sol, bras opposés. Mais on voit surtout une marche vers la caméra : le rebond est peu lisible, la diagonale avant-droite ne se voit pas, et les 8 comptes à 92 bpm ne sont pas contrôlés. |
 | Caméra conforme | 2 | 4 | Contre-suivi : cadrage en pied constant, pieds visibles, horizon stable. Le sujet dérive un peu de côté. |
-| Identité et anatomie | 2 | 4 | Même visage adulte et mêmes proportions sur les 5 s. Mains non contrôlées en gros plan. |
+| Identité et anatomie | 2 | 1 | **Corrigé après revue de l'utilisateur :** sur la première image, la mannequin a 3 pieds. Ma revue sur planche ne l'avait pas vu. |
 | Réalisme lumière et tissu | 1 | 5 | Photoréaliste : texture du tissu, ombre portée à gauche, studio crédible. |
 | Prêt pour Lemoon | 1 | 3 | 9:16 (716 × 1280), 5,04 s, 24 i/s, avec son. Pas de tags exacts : il faut une détection pour placer les produits. |
 
-**Moyenne pondérée : 50 / 13 = 3,85.** Aucun critère < 2. Le seuil est atteint. Note donnée sur l'image clé et une planche de 8 images : à confirmer à l'œil sur la vidéo.
+**Moyenne pondérée : 44 / 13 = 3,38. B1 échoue** : moyenne sous 3,5 et un critère sous 2 (anatomie). Première note (3,85) annulée après la revue de l'utilisateur.
+
+Leçon : une planche de petites images ne suffit pas pour l'anatomie. Il faut compter les pieds et les mains sur des images en pleine taille, et la personne doit voir la vidéo.
 
 Mesures :
 
@@ -121,7 +123,7 @@ Comparaison avec A2 (même plan, voie A) :
 
 | Point | A2 Blender | B1 Replicate |
 |---|---|---|
-| Note | 3,54 | 3,85 |
+| Note | 3,54 | 3,38 (échec : 3 pieds) |
 | Réalisme | 2 | 5 |
 | Contrôle du mouvement | 4 (comptes exacts) | 3 (marche avec rebond faible) |
 | Tags produits | exacts à chaque image | à détecter |
@@ -134,3 +136,59 @@ Leçons pour la méthode :
 3. L'outil Composio coupe un appel après 60 s : lancer la prédiction sans attendre, puis lire son état par appels courts.
 4. Kling Flash produit son propre son. Pour garder le rythme du livre, on remplace la piste son par la musique générée à 92 BPM.
 5. Piste pour B2 : donner à Kling la vidéo A2 en `reference_videos` (0,063 USD/s) pour imposer le rebond et la diagonale de la voie A, tout en gardant le réalisme de la voie B.
+
+## Essai B2 — P2 `p2-bounce-contre-suivi`, voie B guidée par la vidéo Blender
+
+- Date : 2026-12-05. Demande : « Lance l'essai B2 avec la vidéo Blender comme guide ».
+- Chaîne : `kling-flash` 5 s. Vidéo de base (`@video_1`) : la vidéo A2 de Blender (commit 117dcfb). Image de référence : l'image clé de B1.
+- Sorties :
+  - [vidéo B2](https://backend.composio.dev/api/v3/sl/kAQkvAyQDa)
+  - [planche d'images](https://backend.composio.dev/api/v3/sl/XJv_nmHbN8)
+
+| Critère | Poids | Note | Constat |
+|---|---|---|---|
+| Fidélité du vêtement | 3 | 4 | Trench sable, maille crème, pantalon encre, comme B1. |
+| Articulations (Charnière) | 2 | 4 | Pas de cassure sur les 7 images vues. |
+| Mouvement conforme | 2 | 4 | Le rebond et la diagonale suivent mieux la vidéo Blender que B1. |
+| Caméra conforme | 2 | 4 | Contre-suivi repris de A2. |
+| Identité et anatomie | 2 | 4 | 2 pieds et 2 jambes sur les 7 images vues. Seulement 7 images : à confirmer à l'œil. |
+| Réalisme lumière et tissu | 1 | 5 | Photoréaliste. |
+| Prêt pour Lemoon | 1 | 3 | 9:16, 5,04 s. Pas de tags exacts. |
+
+**Moyenne pondérée proposée : 52 / 13 = 4,00.** À valider par l'utilisateur après la vidéo (voir la leçon de B1).
+
+Coût : ≈ 0,635 USD (10,08 s facturées à 0,063 USD/s, entrée vidéo).
+
+## Essai G1 — danse de groupe, tenue Atelier V-002
+
+- Date : 2026-12-05. Demande : « essaie un vêtement avec danse de groupe ».
+- Tenue (Atelier V-002) : veste de travail en sergé bleu ardoise, chemise oxford écrue à fines rayures, chino terracotta à revers de 4 cm, ceinture et derbies en cuir brun.
+- Danse (Cadence, chapitre 22) : step-touch à l'unisson (D-001), puis bras croisés et ouverture d'un coup (D-021), 90 BPM.
+- Chaîne : image clé `flux-2-pro` → vidéo `kling-flash` 5 s en `start_image`. Pas de musique générée : la vidéo garde le son de Kling.
+- Image 1 (graine 2207) rejetée : 5 danseurs au lieu de 6, et un pantalon beige.
+- Image 2 (graine 3311) gardée : 4 danseurs en V. La tenue est juste sur les 4. Le compte de danseurs n'est pas respecté.
+- Sorties :
+  - [vidéo G1](https://backend.composio.dev/api/v3/sl/Nt-nN6cJQW)
+  - [planche de 6 images](https://backend.composio.dev/api/v3/sl/gFhdJYLEfV)
+  - [image clé](https://backend.composio.dev/api/v3/sl/qDhJjUk_Qe)
+
+| Critère | Poids | Note | Constat |
+|---|---|---|---|
+| Fidélité du vêtement | 3 | 4 | Veste ardoise, chemise rayée, chino terracotta à revers, derbies : identiques sur les 4 et stables sur les 5 s. Boutons non comptés. |
+| Articulations (Charnière) | 2 | 4 | Bras croisés puis ouverts sans cassure sur la planche. |
+| Mouvement conforme | 2 | 3 | Unisson net, bras croisés puis ouverts. Le step-touch est petit et les 90 BPM ne sont pas contrôlés. |
+| Caméra conforme | 2 | 4 | Plan fixe, en pied. L'homme du fond est parfois caché. |
+| Identité et anatomie | 2 | 3 | Visages stables. 4 danseurs au lieu de 6. Pieds à compter en pleine taille. |
+| Réalisme lumière et tissu | 1 | 5 | Photoréaliste, plis du chino crédibles. |
+| Prêt pour Lemoon | 1 | 3 | 9:16, 5,04 s. Une seule tenue pour 4 personnes : un tag par tenue suffit, mais il faut une détection. |
+
+**Moyenne pondérée proposée : 48 / 13 = 3,69.** À confirmer à l'œil, surtout les pieds.
+
+Coût : ≈ 0,53 USD (2 images × 0,03 + vidéo 5,04 s × 0,094 = 0,474).
+
+Leçons :
+
+1. Flux ne tient pas un nombre exact de personnes au-delà de 3 ou 4. Pour 6 danseurs, il faut composer l'image (2 rangs de 3) ou partir d'un rendu Blender en guide.
+2. Une seule tenue répétée sur un groupe rend la tenue plus lisible qu'en solo.
+
+Total dépensé à ce jour : ≈ 1,72 USD sur 5 USD.
