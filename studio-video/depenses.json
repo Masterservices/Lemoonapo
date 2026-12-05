@@ -140,6 +140,20 @@
       "prediction_id": null,
       "url_sortie": null,
       "sortie": "studio-video/affiliate/candidats.jpg"
+    },
+    {
+      "date": "2026-12-05T23:30:00Z",
+      "plan": "a1-affilie-etsy-amazon",
+      "etape": "masques vêtements (segmentation)",
+      "modele": "sam-2-video",
+      "slug": "meta/sam-2-video",
+      "variante": 9,
+      "duree_s": null,
+      "cout_estime_usd": 0.1,
+      "statut": "succeeded",
+      "prediction_id": null,
+      "url_sortie": null,
+      "sortie": "public/videos/a1-mask-*.mp4"
     }
   ]
 }

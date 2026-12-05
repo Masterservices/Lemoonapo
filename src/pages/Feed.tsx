@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, Bookmark, Box, ExternalLink, Heart, MessageCircle, Music2, Plus, ScanLine, Send, Share2, ShoppingBag, Volume2, VolumeX, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Bookmark, Box, ExternalLink, Heart, MessageCircle, Music2, Plus, ScanLine, Send, Share2, ShoppingBag, Volume2, VolumeX, X, ZoomIn } from "lucide-react";
 import LookScene, { type VideoHit } from "../components/LookScene";
 import ProductThumb from "../components/ProductThumb";
 import Sheet from "../components/Sheet";
+import StoryViewer, { storyProducts } from "../components/StoryViewer";
+import LiveTags from "../components/LiveTags";
 import { anchorFor, slotAt, slotForKind } from "../components/Figure";
 import { LOOKS, PRODUCTS, buyUrl, compact, creatorById, eur, lookById, priceLabel, productAtVideo, productById, type Look, type Slot } from "../data/catalog";
 import { useStore } from "../store";
@@ -17,6 +19,8 @@ type SheetState =
 export default function Feed() {
   const [active, setActive] = useState(0);
   const [sheet, setSheet] = useState<SheetState>(null);
+  // stories zoom : même vidéo, une story par article
+  const [story, setStory] = useState<{ lookId: string; index: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,11 +50,21 @@ export default function Feed() {
       <div ref={ref} className="no-scrollbar h-full snap-y snap-mandatory overflow-y-scroll">
         {LOOKS.map((look, i) => (
           <section key={look.id} data-i={i} className="relative h-full w-full snap-start snap-always">
-            <VideoCard look={look} active={i === active} onSheet={setSheet} />
+            <VideoCard look={look} active={i === active && !story} onSheet={setSheet} onStory={(index) => setStory({ lookId: look.id, index })} />
           </section>
         ))}
       </div>
 
+      {story && (
+        <StoryViewer
+          key={story.lookId}
+          look={lookById(story.lookId)}
+          start={story.index}
+          paused={sheet !== null}
+          onClose={() => setStory(null)}
+          onOpen={(productId) => setSheet({ type: "product", productId, lookId: story.lookId })}
+        />
+      )}
       <Sheet open={sheet?.type === "product"} onClose={() => setSheet(null)} title="Produit" tall>
         {sheet?.type === "product" && (
           productById(sheet.productId).external ? (
@@ -90,7 +104,7 @@ function hash(s: string) {
   return h;
 }
 
-function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onSheet: (s: SheetState) => void }) {
+function VideoCard({ look, active, onSheet, onStory }: { look: Look; active: boolean; onSheet: (s: SheetState) => void; onStory: (index: number) => void }) {
   const store = useStore();
   const creator = creatorById(look.creatorId);
   const [userPaused, setUserPaused] = useState(false);
@@ -98,6 +112,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
   const [scan, setScan] = useState<ScanState | null>(null);
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const lastTap = useRef(0);
+  const cardRef = useRef<HTMLDivElement>(null);
   const tapTimer = useRef<number | undefined>(undefined);
 
   const liked = store.liked.includes(look.id);
@@ -105,6 +120,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
   const following = store.following.includes(look.creatorId);
   const commentCount = look.comments.length + (store.comments[look.id]?.length ?? 0);
   const paused = !active || userPaused || scan !== null;
+  const stories = storyProducts(look);
 
   useEffect(() => {
     if (!active) setScan(null);
@@ -219,7 +235,7 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
       : undefined;
 
   return (
-    <div className="absolute inset-0 select-none" onClick={onSceneTap}>
+    <div ref={cardRef} className="absolute inset-0 select-none" onClick={onSceneTap}>
       <LookScene
         look={look}
         paused={paused}
@@ -229,11 +245,14 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
         onVideoClick={onVideoClick}
         overlay={
           <>
-            {!scan && tags}
+            {!scan && !look.video?.zones && tags}
             {scanOverlay}
           </>
         }
       />
+
+      {/* tags vivants : point vert qui suit le vêtement, contour fluorescent du vêtement actif */}
+      {active && look.video?.zones && !scan && <LiveTags look={look} host={cardRef} playing={!paused} onPick={openProduct} />}
 
       {scan?.phase === "scanning" && scan.sx !== undefined && (
         <div className="pulse-ring pointer-events-none absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-moon" style={{ left: `${scan.sx}%`, top: `${scan.sy}%` }} />
@@ -253,12 +272,34 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
         <Heart key={h.id} size={84} className="heart-pop pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 fill-rose-500 text-rose-500" style={{ left: h.x, top: h.y }} />
       ))}
 
+      {/* stories zoom : une bulle par article, sous la mention IA */}
+      {stories.length > 0 && !scan && (
+        <div className="absolute left-3 top-[max(92px,calc(env(safe-area-inset-top)+84px))] z-10 flex gap-1.5" onClick={(e) => e.stopPropagation()} aria-label="Stories zoom">
+          {stories.map((id, i) => {
+            const sp = productById(id);
+            return (
+              <button key={id} onClick={() => onStory(i)} aria-label={`Zoom sur ${sp.name}`} className="rounded-full bg-gradient-to-tr from-moon via-rose-400 to-moon p-[2px]">
+                <ProductThumb product={sp} color={Object.values(look.outfit).find((o) => o?.productId === id)?.color} className="h-8 w-8 rounded-full border-2 border-ink" />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* rail d'actions */}
       <div className="absolute bottom-24 right-2 z-10 flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
         <div className="relative mb-2">
-          <div className="grid h-12 w-12 place-items-center rounded-full border-2 border-white text-lg font-bold text-ink" style={{ background: creator.color }}>
-            {creator.name[0]}
-          </div>
+          {stories.length > 0 ? (
+            <button onClick={() => onStory(0)} aria-label="Stories zoom du créateur" className="rounded-full bg-gradient-to-tr from-moon via-rose-400 to-moon p-[2.5px]">
+              <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-ink text-lg font-bold text-ink" style={{ background: creator.color }}>
+                {creator.name[0]}
+              </span>
+            </button>
+          ) : (
+            <div className="grid h-12 w-12 place-items-center rounded-full border-2 border-white text-lg font-bold text-ink" style={{ background: creator.color }}>
+              {creator.name[0]}
+            </div>
+          )}
           <button
             onClick={() => {
               store.toggle("following", creator.id);
@@ -305,7 +346,8 @@ function VideoCard({ look, active, onSheet }: { look: Look; active: boolean; onS
       <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-10 pr-20 ${scan?.phase === "aim" ? "hidden" : ""}`}>
         <div className="pointer-events-auto" onClick={(e) => e.stopPropagation()}>
         {scan ? (
-          <ScanPanel scan={scan} look={look} tagConfirmed={scanTag?.confirmed} onClose={() => setScan(null)} onOpen={openProduct} />
+          <ScanPanel scan={scan} look={look} tagConfirmed={scanTag?.confirmed} onClose={() => setScan(null)} onOpen={openProduct}
+            onZoom={(id) => { const i = stories.indexOf(id); if (i >= 0) { setScan(null); onStory(i); } }} />
         ) : (
           <>
             <div className="flex items-center gap-2 font-semibold">
@@ -348,7 +390,7 @@ function RailButton({ children, label, onClick, aria, highlight }: { children: R
   );
 }
 
-function ScanPanel({ scan, look, tagConfirmed, onClose, onOpen }: { scan: ScanState; look: Look; tagConfirmed?: boolean; onClose: () => void; onOpen: (id: string) => void }) {
+function ScanPanel({ scan, look, tagConfirmed, onClose, onOpen, onZoom }: { scan: ScanState; look: Look; tagConfirmed?: boolean; onClose: () => void; onOpen: (id: string) => void; onZoom: (id: string) => void }) {
   const store = useStore();
   if (scan.phase === "aim")
     return (
@@ -423,6 +465,9 @@ function ScanPanel({ scan, look, tagConfirmed, onClose, onOpen }: { scan: ScanSt
       )}
       <div className="mt-2 flex gap-2">
         <button onClick={() => onOpen(p.id)} className="flex-1 rounded-full bg-moon py-1.5 text-sm font-semibold text-moon-ink">Voir le produit</button>
+        {storyProducts(look).includes(p.id) && (
+          <button onClick={() => onZoom(p.id)} className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-sm"><ZoomIn size={14} /> Zoom</button>
+        )}
         <button onClick={() => { store.notify("Merci : correction envoyée au créateur"); onClose(); }} className="rounded-full bg-white/15 px-3 py-1.5 text-sm">Signaler une erreur</button>
       </div>
     </div>

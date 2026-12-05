@@ -266,3 +266,9 @@ Intégration :
 4. Pas d'étiquette flottante pour les chaussures : les pieds sont sous la légende. Le scan et « Shop the look » y mènent.
 
 Reste à faire : créer les comptes affiliés (Etsy via Awin, Amazon Partenaires), puis remplir `affiliateUrl`. Les prix doivent être relus chaque jour par la même API.
+
+## Essai A1 — stories zoom et tags vivants
+
+1. Stories zoom : la même vidéo rejouée une fois par article. Scan court, puis zoom sur l'article, puis tag et achat. Un bord noir est accepté : l'article reste centré.
+2. Tags vivants : un point vert clignote sur chaque vêtement et le suit image par image. Un tag actif à la fois, avec une étiquette courte (« Tee · 23 $ »).
+3. Contour vert fluorescent du vêtement actif. Source : 4 masques vidéo SAM 2 (9 essais, ≈ 0,10 $), recomposés avec les zones relevées.

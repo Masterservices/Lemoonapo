@@ -102,9 +102,49 @@ export function productAtVideo(zones: VideoZoneFrame[], t: number, x: number, y:
   return hit ? hit[0] : null;
 }
 
+/** Plus grande zone d'un produit sur une image relevée, ou null. */
+function boxOf(f: VideoZoneFrame, productId: string): [number, number, number, number] | null {
+  let best: [number, number, number, number] | null = null;
+  for (const [id, x0, x1, y0, y1] of f.boxes) {
+    if (id !== productId) continue;
+    if (!best || (x1 - x0) * (y1 - y0) > (best[1] - best[0]) * (best[3] - best[2])) best = [x0, x1, y0, y1];
+  }
+  return best;
+}
+
+/**
+ * Zone d'un produit à l'instant t, interpolée entre les deux images relevées qui l'encadrent.
+ * Si le produit est caché (vue de dos), on garde la dernière zone connue. [x0, x1, y0, y1] en % du cadre vidéo.
+ */
+export function zoneAt(zones: VideoZoneFrame[], productId: string, t: number): [number, number, number, number] | null {
+  const seen = zones.map((f) => ({ t: f.t, b: boxOf(f, productId) })).filter((f) => f.b) as { t: number; b: [number, number, number, number] }[];
+  if (!seen.length) return null;
+  let prev = seen[0];
+  let next = seen[seen.length - 1];
+  for (const f of seen) {
+    if (f.t <= t) prev = f;
+    if (f.t >= t) { next = f; break; }
+  }
+  if (t <= seen[0].t) return seen[0].b;
+  if (t >= seen[seen.length - 1].t) return seen[seen.length - 1].b;
+  if (next.t - prev.t > 0.3) return prev.b; // trou : produit invisible, on ne glisse pas
+  const k = next.t === prev.t ? 0 : (t - prev.t) / (next.t - prev.t);
+  return prev.b.map((v, i) => v + (next.b[i] - v) * k) as [number, number, number, number];
+}
+
+/** Le produit est-il visible sur l'image relevée la plus proche de t (pas de dos ni de profil caché) ? */
+export function visibleAt(zones: VideoZoneFrame[], productId: string, t: number): boolean {
+  if (!zones.length) return false;
+  let frame = zones[0];
+  for (const f of zones) if (Math.abs(f.t - t) < Math.abs(frame.t - t)) frame = f;
+  return boxOf(frame, productId) !== null;
+}
+
 export interface LookVideo {
   /** Zones des vêtements, relevées image par image (scan). */
   zones?: VideoZoneFrame[];
+  /** Masque noir et blanc par produit (segmentation vidéo), même cadence que la vidéo : contour exact. */
+  masks?: Record<string, string>;
   /** Chemin dans public/, sans barre au début (base Vite "./"). */
   src: string;
   poster: string;
@@ -386,6 +426,13 @@ export const LOOKS: Look[] = [
         "x-pantalon-brun": { x: 62, y: 66 },
       },
       zones: a1Zones(),
+      // masques SAM 2 (pantalon, personne) recomposés avec les zones : contour exact de chaque vêtement
+      masks: {
+        "x-chore-olive": "videos/a1-mask-veste.mp4",
+        "x-tee-lineart": "videos/a1-mask-tee.mp4",
+        "x-pantalon-brun": "videos/a1-mask-pantalon.mp4",
+        "x-club-c": "videos/a1-mask-chaussures.mp4",
+      },
     },
     outfit: {
       top: { productId: "x-chore-olive", color: "#3f3d2a" },

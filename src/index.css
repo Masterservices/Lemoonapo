@@ -68,3 +68,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .scene-zoom, .figure-walk, .sway, .beam, .eq-bar, .pulse-ring { animation: none; }
 }
+
+/* tag vivant : point vert qui clignote */
+@keyframes live-dot { 0% { transform: scale(1); opacity: .9; } 70% { transform: scale(2.6); opacity: 0; } 100% { transform: scale(2.6); opacity: 0; } }
+.live-dot { animation: live-dot 1.2s ease-out infinite; }
