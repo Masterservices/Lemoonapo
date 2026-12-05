@@ -98,6 +98,20 @@
       "prediction_id": "h049h5sx7srmw0d28mst1hj4sg",
       "url_sortie": "https://backend.composio.dev/api/v3/sl/Nt-nN6cJQW",
       "sortie": null
+    },
+    {
+      "date": "2026-12-05T08:05:00Z",
+      "plan": "s1-seedance-v005-d002-d016",
+      "etape": "video",
+      "modele": "seedance-2.5",
+      "slug": "bytedance/seedance-2.5",
+      "variante": 1,
+      "duree_s": 4,
+      "cout_estime_usd": 0.925,
+      "statut": "succeeded",
+      "prediction_id": "zne7pys1hnrmr0d28mwsckxx58",
+      "url_sortie": "https://backend.composio.dev/api/v3/sl/tmDeWoAHF4",
+      "sortie": null
     }
   ]
 }

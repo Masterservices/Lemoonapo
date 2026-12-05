@@ -191,4 +191,43 @@ Leçons :
 1. Flux ne tient pas un nombre exact de personnes au-delà de 3 ou 4. Pour 6 danseurs, il faut composer l'image (2 rangs de 3) ou partir d'un rendu Blender en guide.
 2. Une seule tenue répétée sur un groupe rend la tenue plus lisible qu'en solo.
 
-Total dépensé à ce jour : ≈ 1,72 USD sur 5 USD.
+## Essai S1 — Seedance 2.5, un seul prompt
+
+- Date : 2026-12-05. Demande : « une autre danse, un autre vêtement, mouvement, caméra, personnage dans un seul prompt, avec Seedance 2.5 ».
+- Modèle : `bytedance/seedance-2.5`, texte seul, 720p, 9:16, 4 s, son généré (graine 1605).
+- Prix lu sur la page du modèle : 0,2312 USD/s en 720p, 0,1028 USD/s en 480p (sans vidéo d'entrée). 5 s en 720p = 1,16 USD, au-dessus du plafond : durée ramenée à 4 s.
+- Personnage : Nabil, 32 ans, développeur (Atelier, chapitre 10).
+- Tenue : Atelier V-005. Surchemise en velours côtelé brique, tee épais écru, pantalon large anthracite, sneakers cuir crème.
+- Danse : Cadence D-002 (glissé latéral, comptes 1 à 4), puis D-016 (tour pivot sur demi-pointe, comptes 5 à 8), arrêt net face caméra. 96 BPM.
+- Caméra : arc de 90° autour du danseur pendant le glissé, puis avancée lente jusqu'au cadre aux genoux.
+- Sorties :
+  - [vidéo S1 avec son](https://backend.composio.dev/api/v3/sl/tmDeWoAHF4)
+  - [planche de 8 images](https://backend.composio.dev/api/v3/sl/rlrl39D7hW)
+
+Prompt complet (un seul envoi) :
+
+```text
+Vertical 9:16 photorealistic fashion dance video, one single adult man. Character: Nabil, 32, studio developer, short dark hair, trimmed beard, calm focused face, slim build. Outfit, identical in every frame: brick-red corduroy overshirt worn open, eight-wale cord, shirt collar, five aged-metal snaps, two flap chest pockets, boxy straight cut to the hip; thick ecru crew-neck tee whose hem shows 3 cm below the overshirt; wide-leg anthracite wool trousers, high waist with one pleat, straight hem 1 cm above the floor, no break; black leather belt; minimalist cream leather sneakers with gum soles and ribbed ecru socks. Dance at 96 BPM, urban style: on beats 1 to 4 a smooth side slide to his left, feet gliding on the floor, knees soft, shoulders level; on beats 5 to 8 a fast pivot turn on the ball of the right foot, head spotting the camera, arms opening at chest height, ending in a sharp freeze facing the camera. The overshirt swings open with the turn and the wide trousers flow and settle. Correct anatomy: one person, two arms, two legs, two feet, five fingers per hand. Camera: starts at full body from his front-left, makes a smooth 90-degree arc around him to his front-right during the slide, then a slow push-in to a knee-up framing on the freeze. Setting: concrete-floored photo studio, warm grey wall, soft key light from the left, subtle shadow on the floor. Audio: instrumental boom-bap beat at 96 BPM, kick on 1 and 3, snare on 2 and 4, sneaker squeak on the pivot. No text, no logos.
+```
+
+| Critère | Poids | Note | Constat |
+|---|---|---|---|
+| Fidélité du vêtement | 3 | 4 | Velours brique, tee écru visible sous l'ourlet, pantalon large anthracite, ceinture noire, sneakers crème. Pressions et pince non contrôlées ; le bas du pantalon touche presque le sol. |
+| Articulations (Charnière) | 2 | 4 | Genoux et coudes sans cassure, même dans le tour. |
+| Mouvement conforme | 2 | 4 | Tour pivot net avec arrêt face caméra. Le glissé ressemble plutôt à des pas de côté. 96 BPM non mesuré. |
+| Caméra conforme | 2 | 4 | Arc visible puis avancée jusqu'au cadre aux genoux, comme demandé. Arc plus court que 90°. |
+| Identité et anatomie | 2 | 4 | Même visage sur les 4 s. 2 pieds et 2 mains sur les 8 images. À confirmer à l'œil. |
+| Réalisme lumière et tissu | 1 | 5 | La surchemise s'ouvre dans le tour, le pantalon large retombe. Ombres crédibles. |
+| Prêt pour Lemoon | 1 | 3 | 9:16 (720 × 1280), 4,06 s, 24 i/s, son AAC. Pas de tags exacts. |
+
+**Moyenne pondérée proposée : 52 / 13 = 4,00.** À confirmer à l'œil.
+
+Coût : 4 s × 0,2312 = 0,925 USD. Calcul : 184 s.
+
+Leçons :
+
+1. Un seul prompt suffit pour 4 couches (personnage, tenue, danse, caméra) sur 4 s, avec un sujet seul.
+2. Seedance 2.5 coûte 2,5 fois Kling Flash par seconde (0,231 contre 0,094), mais donne le son et un mouvement de caméra composé.
+3. Pour 5 s ou plus sous 1 USD, il faut passer en 480p (0,103 USD/s).
+
+Total dépensé à ce jour : ≈ 2,65 USD sur 5 USD.
