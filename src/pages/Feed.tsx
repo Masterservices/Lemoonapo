@@ -252,7 +252,7 @@ function VideoCard({ look, active, onSheet, onStory }: { look: Look; active: boo
       />
 
       {/* tags vivants : point vert qui suit le vêtement, contour fluorescent du vêtement actif */}
-      {active && look.video?.zones && !scan && <LiveTags look={look} host={cardRef} playing={!paused} onPick={openProduct} />}
+      {active && look.video?.zones && !scan && <LiveTags look={look} host={cardRef} playing={!paused} onPick={(id) => { const i = stories.indexOf(id); if (i >= 0) onStory(i); else openProduct(id); }} />}
 
       {scan?.phase === "scanning" && scan.sx !== undefined && (
         <div className="pulse-ring pointer-events-none absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-moon" style={{ left: `${scan.sx}%`, top: `${scan.sy}%` }} />

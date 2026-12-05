@@ -143,8 +143,6 @@ export function visibleAt(zones: VideoZoneFrame[], productId: string, t: number)
 export interface LookVideo {
   /** Zones des vêtements, relevées image par image (scan). */
   zones?: VideoZoneFrame[];
-  /** Masque noir et blanc par produit (segmentation vidéo), même cadence que la vidéo : contour exact. */
-  masks?: Record<string, string>;
   /** Chemin dans public/, sans barre au début (base Vite "./"). */
   src: string;
   poster: string;
@@ -426,13 +424,6 @@ export const LOOKS: Look[] = [
         "x-pantalon-brun": { x: 62, y: 66 },
       },
       zones: a1Zones(),
-      // masques SAM 2 (pantalon, personne) recomposés avec les zones : contour exact de chaque vêtement
-      masks: {
-        "x-chore-olive": "videos/a1-mask-veste.mp4",
-        "x-tee-lineart": "videos/a1-mask-tee.mp4",
-        "x-pantalon-brun": "videos/a1-mask-pantalon.mp4",
-        "x-club-c": "videos/a1-mask-chaussures.mp4",
-      },
     },
     outfit: {
       top: { productId: "x-chore-olive", color: "#3f3d2a" },
