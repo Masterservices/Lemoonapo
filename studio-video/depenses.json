@@ -1,0 +1,47 @@
+{
+  "budget_usd": 5,
+  "lignes": [
+    {
+      "date": "2026-12-05T07:05:35Z",
+      "plan": "p2-bounce-contre-suivi",
+      "etape": "image",
+      "modele": "flux-2-pro",
+      "slug": "black-forest-labs/flux-2-pro",
+      "variante": 1,
+      "duree_s": null,
+      "cout_estime_usd": 0.03,
+      "statut": "succeeded",
+      "prediction_id": "ykt9mxe5a1rmr0d28m2ssftabg",
+      "url_sortie": "https://backend.composio.dev/api/v3/sl/-M8HSyXJDK",
+      "sortie": null
+    },
+    {
+      "date": "2026-12-05T07:06:17Z",
+      "plan": "p2-bounce-contre-suivi",
+      "etape": "musique",
+      "modele": "ace-step-1.5",
+      "slug": "fishaudio/ace-step-1.5",
+      "variante": 1,
+      "duree_s": 10.4,
+      "cout_estime_usd": 0.05,
+      "statut": "succeeded",
+      "prediction_id": "2nb9hcb855rmw0d28m38a9363m",
+      "url_sortie": "https://backend.composio.dev/api/v3/sl/pJnVwL83YL",
+      "sortie": null
+    },
+    {
+      "date": "2026-12-05T07:09:22Z",
+      "plan": "p2-bounce-contre-suivi",
+      "etape": "video",
+      "modele": "kling-flash",
+      "slug": "kwaivgi/kling-v4-flash",
+      "variante": 1,
+      "duree_s": 5.04,
+      "cout_estime_usd": 0.474,
+      "statut": "succeeded",
+      "prediction_id": "aate5vstgxrmt0d28m4tybp37m",
+      "url_sortie": "https://backend.composio.dev/api/v3/sl/pj_p5-e3DI",
+      "sortie": null
+    }
+  ]
+}

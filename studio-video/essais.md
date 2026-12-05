@@ -79,3 +79,58 @@ Leçons pour la méthode :
 1. La réutilisation marche : P2 n'a demandé qu'une fonction de mouvement. Le coût humain a baissé.
 2. Une correction de tenue touche tous les plans. Pour garder la comparaison « une couche à la fois », il faut rendre à nouveau les plans déjà notés, ou dater la version de la tenue dans la note.
 3. Pour une danse, la conformité à la fiche ne suffit pas : le mouvement doit aussi avoir du style (variation, accents). La grille ne le mesure pas. Piste : un critère « musicalité », ou la voie B pour le style.
+
+## Essai B1 — P2 `p2-bounce-contre-suivi`, voie B (Replicate, via Composio)
+
+- Date : 2026-12-05. Plafond fixé par l'utilisateur : 1 USD pour ce test.
+- Accès : connecteur Replicate de Composio. Le conteneur ne joint pas Replicate (proxy). Les fichiers sont téléchargés et montés sur le poste de travail Composio.
+- Chaîne : image clé `flux-2-pro` (prompt image de `plan-vers-prompt.mjs`, graine 92) → vidéo `kling-flash` 5 s (prompt vidéo, image clé en `start_image`) → musique `ace-step-1.5` → montage (son Kling remplacé par la musique, fondu de sortie 0,3 s).
+- Musique tirée du livre Cadence (danse urbaine) :
+  - Rythme : 92 BPM (fiche D-001 du plan), mesure 4/4, groove boom-bap (chapitre 2 : kick sur le temps fort, caisse claire sur 2 et 4).
+  - Extrait : les trois consignes de la fiche D-001 et son compte. Paroles : « Genou souple, centre haut, épaules libres / Un pied gauche, deux pied droit, le rebond respire ».
+  - Tempo mesuré sur le fichier produit : 92,3 BPM.
+- Sorties (liens Composio durables ; les liens replicate.delivery expirent après 1 heure) :
+  - [vidéo avec la musique du livre](https://backend.composio.dev/api/v3/sl/CYjCTbQWCp)
+  - [vidéo Kling avec son propre son](https://backend.composio.dev/api/v3/sl/pj_p5-e3DI)
+  - [image clé](https://backend.composio.dev/api/v3/sl/-M8HSyXJDK)
+  - [musique seule, 10,4 s](https://backend.composio.dev/api/v3/sl/pJnVwL83YL)
+
+| Critère | Poids | Note | Constat |
+|---|---|---|---|
+| Fidélité du vêtement | 3 | 4 | Trench sable mi-mollet ouvert, croisé, revers crantés, pattes d'épaule ; maille crème ; pantalon encre ; mocassins. La ceinture pend sur les côtés au lieu d'être nouée dans le dos. Boutons non comptés. |
+| Articulations (Charnière) | 2 | 4 | Genoux et coudes sans cassure visible sur la planche de 8 images. À confirmer sur la vidéo en pleine taille. |
+| Mouvement conforme | 2 | 3 | Petits pas alternés, pieds au sol, bras opposés. Mais on voit surtout une marche vers la caméra : le rebond est peu lisible, la diagonale avant-droite ne se voit pas, et les 8 comptes à 92 bpm ne sont pas contrôlés. |
+| Caméra conforme | 2 | 4 | Contre-suivi : cadrage en pied constant, pieds visibles, horizon stable. Le sujet dérive un peu de côté. |
+| Identité et anatomie | 2 | 4 | Même visage adulte et mêmes proportions sur les 5 s. Mains non contrôlées en gros plan. |
+| Réalisme lumière et tissu | 1 | 5 | Photoréaliste : texture du tissu, ombre portée à gauche, studio crédible. |
+| Prêt pour Lemoon | 1 | 3 | 9:16 (716 × 1280), 5,04 s, 24 i/s, avec son. Pas de tags exacts : il faut une détection pour placer les produits. |
+
+**Moyenne pondérée : 50 / 13 = 3,85.** Aucun critère < 2. Le seuil est atteint. Note donnée sur l'image clé et une planche de 8 images : à confirmer à l'œil sur la vidéo.
+
+Mesures :
+
+| Mesure | Valeur |
+|---|---|
+| Coût du test | ≈ 0,55 USD au plus (image ≈ 0,03 ; musique ≤ 0,05, 2,5 s de calcul ; vidéo 5,04 s × 0,094 = 0,474) |
+| Coût par seconde gardée | ≈ 0,11 USD |
+| Temps machine | image 11 s ; musique 2,5 s de calcul (82 s avec la file d'attente) ; vidéo 84 s |
+| Temps humain | faible : les prompts viennent du plan sans retouche |
+| Taux de rejet | 0 sur 1 (une seule variante) |
+
+Comparaison avec A2 (même plan, voie A) :
+
+| Point | A2 Blender | B1 Replicate |
+|---|---|---|
+| Note | 3,54 | 3,85 |
+| Réalisme | 2 | 5 |
+| Contrôle du mouvement | 4 (comptes exacts) | 3 (marche avec rebond faible) |
+| Tags produits | exacts à chaque image | à détecter |
+| Coût | 0 USD, ≈ 1 h de calcul | ≈ 0,55 USD, ≈ 2 min |
+
+Leçons pour la méthode :
+
+1. L'API est correcte : les noms de modèles et de champs de `modeles.json` passent tels quels.
+2. Avec moins de 5 USD de crédit, Replicate n'accepte qu'un envoi à la fois (erreur 429). Il faut envoyer les appels l'un après l'autre.
+3. L'outil Composio coupe un appel après 60 s : lancer la prédiction sans attendre, puis lire son état par appels courts.
+4. Kling Flash produit son propre son. Pour garder le rythme du livre, on remplace la piste son par la musique générée à 92 BPM.
+5. Piste pour B2 : donner à Kling la vidéo A2 en `reference_videos` (0,063 USD/s) pour imposer le rebond et la diagonale de la voie A, tout en gardant le réalisme de la voie B.
