@@ -22,6 +22,9 @@ export default function Feed() {
   // stories zoom : même vidéo, une story par article
   const [story, setStory] = useState<{ lookId: string; index: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  // stories enchaînées seules après le 1er passage du short : une fois par visite du short
+  const autoSeen = useRef(new Set<string>());
+  useEffect(() => autoSeen.current.clear(), [active]);
 
   useEffect(() => {
     const root = ref.current;
@@ -50,7 +53,10 @@ export default function Feed() {
       <div ref={ref} className="no-scrollbar h-full snap-y snap-mandatory overflow-y-scroll">
         {LOOKS.map((look, i) => (
           <section key={look.id} data-i={i} className="relative h-full w-full snap-start snap-always">
-            <VideoCard look={look} active={i === active && !story} onSheet={setSheet} onStory={(index) => setStory({ lookId: look.id, index })} />
+            <VideoCard look={look} active={i === active && !story} onSheet={setSheet} onStory={(index) => setStory({ lookId: look.id, index })}
+              autoStory={i === active && !story && !sheet && !autoSeen.current.has(look.id)
+                ? () => { autoSeen.current.add(look.id); setStory({ lookId: look.id, index: 0 }); }
+                : undefined} />
           </section>
         ))}
       </div>
@@ -104,7 +110,7 @@ function hash(s: string) {
   return h;
 }
 
-function VideoCard({ look, active, onSheet, onStory }: { look: Look; active: boolean; onSheet: (s: SheetState) => void; onStory: (index: number) => void }) {
+function VideoCard({ look, active, onSheet, onStory, autoStory }: { look: Look; active: boolean; onSheet: (s: SheetState) => void; onStory: (index: number) => void; autoStory?: () => void }) {
   const store = useStore();
   const creator = creatorById(look.creatorId);
   const [userPaused, setUserPaused] = useState(false);
@@ -126,6 +132,20 @@ function VideoCard({ look, active, onSheet, onStory }: { look: Look; active: boo
   useEffect(() => {
     if (!active) setScan(null);
   }, [active]);
+
+  // fin du 1er passage en plan large : les stories zoom démarrent seules, sans toucher les bulles
+  useEffect(() => {
+    const v = cardRef.current?.querySelector("video");
+    if (!v || !autoStory || !storyProducts(look).length) return;
+    let last = v.currentTime;
+    const onTime = () => {
+      const t = v.currentTime;
+      if (t < last - 1) autoStory(); // la boucle repart à zéro
+      last = t;
+    };
+    v.addEventListener("timeupdate", onTime);
+    return () => v.removeEventListener("timeupdate", onTime);
+  }, [autoStory, look]);
 
   const openProduct = (productId: string) => {
     store.trackClick({ lookId: look.id, productId, creatorId: look.creatorId });
