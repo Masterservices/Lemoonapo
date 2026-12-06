@@ -235,7 +235,7 @@ function BarChart({ days, hover, setHover }: { days: Day[]; hover: number | null
               <rect x={padL + i * step} y={padT} width={step} height={H - padT - padB} fill="transparent" />
               <path
                 d={`M${x} ${y(0)} V${top + r} Q${x} ${top} ${x + r} ${top} H${x + bw - r} Q${x + bw} ${top} ${x + bw} ${top + r} V${y(0)} Z`}
-                fill="#f5d77a"
+                fill="#dcb03c"
                 opacity={hover === null || hover === i ? 1 : 0.4}
               />
             </g>

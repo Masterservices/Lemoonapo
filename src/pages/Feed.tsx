@@ -6,6 +6,7 @@ import ProductThumb from "../components/ProductThumb";
 import Sheet from "../components/Sheet";
 import StoryViewer, { storyProducts } from "../components/StoryViewer";
 import LiveTags, { shortLabel, tagColor } from "../components/LiveTags";
+import { Wordmark } from "../components/Brand";
 import { anchorFor, slotAt, slotForKind } from "../components/Figure";
 import { LOOKS, PRODUCTS, buyUrl, compact, creatorById, eur, lookById, priceLabel, productAtVideo, productById, type Look, type Slot } from "../data/catalog";
 import { useStore } from "../store";
@@ -40,9 +41,8 @@ export default function Feed() {
   return (
     <div className="relative h-full">
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent px-4 pb-6 pt-[max(12px,env(safe-area-inset-top))]">
-        <div className="pointer-events-auto flex items-center gap-1.5 font-display text-xl font-bold tracking-wide">
-          <svg viewBox="0 0 64 64" className="h-6 w-6"><path d="M40 14a18 18 0 1 0 10 32A14 14 0 1 1 40 14z" fill="#f5d77a" /></svg>
-          Lemoon
+        <div className="pointer-events-auto text-[19px]">
+          <Wordmark />
         </div>
         <div className="flex gap-4 text-sm font-semibold">
           <span className="text-white/60">Abonnements</span>
