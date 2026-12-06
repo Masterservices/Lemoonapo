@@ -95,11 +95,7 @@ export default function StoryViewer({ look, start, paused, onClose, onOpen }: Pr
       let tx = (W - vw * cover) / 2;
       let ty = (H - vh * cover) / 2;
       if (t >= SCAN_END) {
-        // la pièce tient dans 78 % de la largeur et 46 % de la hauteur ; une grande pièce (trench) peut descendre sous la vue large
-        const fit = Math.min((W * 0.78) / bw, (H * 0.46) / bh);
-        // grande pièce : elle peut prendre 90 % de la largeur et 64 % de la hauteur, pour garder un grand cadre
-        const fitBig = Math.min((W * 0.9) / bw, (H * 0.64) / bh);
-        s = fit >= cover * 1.25 ? Math.min(fit, cover * 3.2) : Math.max(fit, Math.min(fitBig, cover * 1.25));
+        s = Math.min(Math.max(Math.min((W * 0.78) / bw, (H * 0.46) / bh), cover * 1.25), cover * 3.2);
         tx = W / 2 - (bx + bw / 2) * s;
         ty = H * 0.4 - (by + bh / 2) * s;
       }
@@ -122,12 +118,12 @@ export default function StoryViewer({ look, start, paused, onClose, onOpen }: Pr
       // cadre du scan autour de l'article, à l'écran
       const f = frameRef.current;
       if (f) {
-        // cadre toujours dans l'écran : ses 4 coins restent visibles
+        // accolades toujours dans l'écran : sur une grande pièce (trench), le zoom la dépasse, les 4 coins restent visibles
         const pad = 6, m = 8;
         const l = Math.max(m, bx * c.s + c.tx - pad);
         const tp = Math.max(108, by * c.s + c.ty - pad); // sous l'en-tête : l'étiquette du cadre reste lisible
         const r = Math.min(W - m, (bx + bw) * c.s + c.tx + pad);
-        const b = Math.min(H - m, (by + bh) * c.s + c.ty + pad);
+        const b = Math.min(H - 190, (by + bh) * c.s + c.ty + pad); // au-dessus du panneau produit
         f.style.left = `${l}px`;
         f.style.top = `${tp}px`;
         f.style.width = `${Math.max(0, r - l)}px`;
