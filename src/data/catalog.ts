@@ -500,7 +500,7 @@ export const LOOKS: Look[] = [
     comments: [{ id: "k9", author: "@lina.d", text: "Le trench tombe parfaitement 😍" }],
   },
   {
-    id: "v-1", creatorId: "c-ines", caption: "Robe Aube pour un dîner d'été 🌙 Touchez la robe pour la voir en 3D", music: "Lumière douce — Sami R.",
+    id: "v-1", creatorId: "c-ines", caption: "Robe Aube pour un dîner d'été 🍋 Touchez la robe pour la voir en 3D", music: "Lumière douce — Sami R.",
     bg: ["#3b1f3a", "#d77a8a"], skin: "#c98b63", hair: "#2a1a14", hairStyle: "long",
     outfit: { dress: { productId: "p-robe-aube", color: "#e7a9b6", length: "midi" }, shoes: { productId: "p-sneak-gravite", color: "#efe9df" } },
     tags: [{ productId: "p-robe-aube", slot: "dress", confirmed: true }, { productId: "p-sneak-gravite", slot: "shoes", confirmed: true }],
