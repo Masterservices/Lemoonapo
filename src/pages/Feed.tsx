@@ -5,7 +5,7 @@ import LookScene, { type VideoHit } from "../components/LookScene";
 import ProductThumb from "../components/ProductThumb";
 import Sheet from "../components/Sheet";
 import StoryViewer, { storyProducts } from "../components/StoryViewer";
-import LiveTags from "../components/LiveTags";
+import LiveTags, { GREEN, shortLabel } from "../components/LiveTags";
 import { anchorFor, slotAt, slotForKind } from "../components/Figure";
 import { LOOKS, PRODUCTS, buyUrl, compact, creatorById, eur, lookById, priceLabel, productAtVideo, productById, type Look, type Slot } from "../data/catalog";
 import { useStore } from "../store";
@@ -113,6 +113,7 @@ function VideoCard({ look, active, onSheet, onStory }: { look: Look; active: boo
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const lastTap = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
+  const [liveId, setLiveId] = useState<string | null>(null);
   const tapTimer = useRef<number | undefined>(undefined);
 
   const liked = store.liked.includes(look.id);
@@ -251,8 +252,8 @@ function VideoCard({ look, active, onSheet, onStory }: { look: Look; active: boo
         }
       />
 
-      {/* tags vivants : point vert qui suit le vêtement, contour fluorescent du vêtement actif */}
-      {active && look.video?.zones && !scan && <LiveTags look={look} host={cardRef} playing={!paused} onPick={(id) => { const i = stories.indexOf(id); if (i >= 0) onStory(i); else openProduct(id); }} />}
+      {/* tags vivants : point vert qui suit le vêtement ; la bulle photo du tag actif clignote du même vert */}
+      {active && look.video?.zones && !scan && <LiveTags look={look} host={cardRef} playing={!paused} onActive={setLiveId} onPick={(id) => { const i = stories.indexOf(id); if (i >= 0) onStory(i); else openProduct(id); }} />}
 
       {scan?.phase === "scanning" && scan.sx !== undefined && (
         <div className="pulse-ring pointer-events-none absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-moon" style={{ left: `${scan.sx}%`, top: `${scan.sy}%` }} />
@@ -277,9 +278,14 @@ function VideoCard({ look, active, onSheet, onStory }: { look: Look; active: boo
         <div className="absolute left-3 top-[max(92px,calc(env(safe-area-inset-top)+84px))] z-10 flex gap-1.5" onClick={(e) => e.stopPropagation()} aria-label="Stories zoom">
           {stories.map((id, i) => {
             const sp = productById(id);
+            const live = active && liveId === id;
             return (
-              <button key={id} onClick={() => onStory(i)} aria-label={`Zoom sur ${sp.name}`} className="rounded-full bg-gradient-to-tr from-moon via-rose-400 to-moon p-[2px]">
-                <ProductThumb product={sp} color={Object.values(look.outfit).find((o) => o?.productId === id)?.color} className="h-8 w-8 rounded-full border-2 border-ink" />
+              <button key={id} onClick={() => onStory(i)} aria-label={`Zoom sur ${sp.name}`}
+                className={`flex items-center rounded-full transition-all duration-300 ${live ? "live-ring bg-black/60 pr-2.5 backdrop-blur" : ""}`}>
+                <span className={`rounded-full p-[2px] ${live ? "" : "bg-gradient-to-tr from-moon via-rose-400 to-moon"}`} style={live ? { background: GREEN } : undefined}>
+                  <ProductThumb product={sp} color={Object.values(look.outfit).find((o) => o?.productId === id)?.color} className="h-8 w-8 rounded-full border-2 border-ink" />
+                </span>
+                {live && <span className="float-up ml-1.5 whitespace-nowrap text-[11px] font-semibold">{shortLabel(sp)}</span>}
               </button>
             );
           })}

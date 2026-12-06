@@ -8,6 +8,8 @@ interface Props {
   /** La vidéo tourne : les étiquettes changent seules. */
   playing: boolean;
   onPick: (productId: string) => void;
+  /** Article dont le tag est actif : sa bulle photo clignote du même vert. */
+  onActive?: (productId: string | null) => void;
 }
 
 const NOUN: Record<GarmentKind, string> = {
@@ -19,28 +21,43 @@ const ANCHOR: Partial<Record<GarmentKind, [number, number]>> = {
   jacket: [0.2, 0.45], tee: [0.5, 0.4], pants: [0.5, 0.3], sneakers: [0.5, 0.5],
 };
 
-const short = (p: Product) => `${NOUN[p.kind]} · ${Math.round(p.price)} ${p.external ? "$" : "€"}`;
+export const shortLabel = (p: Product) => `${NOUN[p.kind]} · ${Math.round(p.price)} ${p.external ? "$" : "€"}`;
 
 /** Une seule couleur pour tous les tags : le tag dit « ici un article », pas quel type d'article. */
-const GREEN = "#39ff88";
+export const GREEN = "#39ff88";
 const CYCLE_MS = 1600;
 
 /**
  * Tags vivants : un point vert qui clignote suit chaque vêtement, image par image.
- * Un seul tag montre sa petite description à la fois. Pas de contour sur le vêtement :
- * le détail se voit dans la story zoom que le tag ouvre.
+ * Un seul tag est actif à la fois : la bulle photo du produit clignote du même vert et le présente.
+ * Pas de contour sur le vêtement : le détail se voit dans la story zoom que le tag ouvre.
  */
-export default function LiveTags({ look, host, playing, onPick }: Props) {
+export default function LiveTags({ look, host, playing, onPick, onActive }: Props) {
   const zones = look.video!.zones!;
   const ids = look.tags.map((t) => t.productId).filter((id) => zoneAt(zones, id, 0));
   const [active, setActive] = useState(0);
   const tagRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const activeId = ids[active % ids.length];
 
+  useEffect(() => {
+    onActive?.(activeId);
+  }, [activeId, onActive]);
+  useEffect(() => () => onActive?.(null), [onActive]);
+
+  // prochain article visible à l'instant présent (un vêtement caché, vu de dos, n'est jamais présenté)
+  const nextVisible = (from: number) => {
+    const t = host.current?.querySelector("video")?.currentTime ?? 0;
+    for (let k = 0; k < ids.length; k++) {
+      const i = (from + k) % ids.length;
+      if (visibleAt(zones, ids[i], t)) return i;
+    }
+    return from % ids.length;
+  };
+
   // le tag actif change seul pendant la lecture
   useEffect(() => {
     if (!playing) return;
-    const timer = window.setInterval(() => setActive((a) => (a + 1) % ids.length), CYCLE_MS);
+    const timer = window.setInterval(() => setActive((a) => nextVisible(a + 1)), CYCLE_MS);
     return () => window.clearInterval(timer);
   }, [playing, ids.length]);
 
@@ -73,10 +90,15 @@ export default function LiveTags({ look, host, playing, onPick }: Props) {
         const y = oy + ((z[2] + (z[3] - z[2]) * ay) / 100) * vh * s;
         el.style.transform = `translate(${x}px, ${y}px)`;
       }
+      // l'article actif vient de disparaître : on passe au suivant visible
+      if (!visibleAt(zones, activeId, t)) {
+        const n = nextVisible(ids.indexOf(activeId) + 1);
+        if (ids[n] !== activeId) setActive(n);
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [ids, zones, host]);
+  }, [ids, zones, host, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -93,16 +115,10 @@ export default function LiveTags({ look, host, playing, onPick }: Props) {
             className="absolute left-0 top-0 transition-opacity duration-200"
             style={{ opacity: 0 }}
           >
-            <span className="relative -ml-2 -mt-2 block h-4 w-4">
+            <span className={`relative -ml-2 -mt-2 block h-4 w-4 transition-transform duration-200 ${on ? "scale-125" : ""}`}>
               <span className="live-dot absolute inset-0 rounded-full" style={{ background: GREEN }} />
               <span className="absolute inset-[3px] rounded-full border-2 border-white" style={{ background: GREEN, boxShadow: `0 0 10px ${GREEN}` }} />
             </span>
-            {on && (
-              <span className="float-up absolute left-3 top-[-9px] whitespace-nowrap rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-semibold backdrop-blur"
-                style={{ boxShadow: `0 0 0 1px ${GREEN}` }}>
-                {short(p)}
-              </span>
-            )}
           </button>
         );
       })}
