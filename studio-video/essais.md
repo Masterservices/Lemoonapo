@@ -288,3 +288,4 @@ Reste à faire : créer les comptes affiliés (Etsy via Awin, Amazon Partenaires
 - Essai 2 : texte seul, 720p, 9:16, 4 s, graine 2207. Marche naturelle face caméra : talon puis pointe, bras opposés, trench ouvert qui flotte. 2 pieds sur les 16 images.
 - Zones relevées automatiquement toutes les 0,25 s (fond gris uni), vérifiées sur `affiliate/b3-zones.png`.
 - Coût : 0,925 USD.
+11. Story : le cadre de couleur reste toujours dans l'écran. Une grande pièce (trench) peut prendre 64 % de la hauteur ; le zoom peut descendre sous la vue large (bord noir accepté).
