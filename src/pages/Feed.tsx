@@ -5,7 +5,7 @@ import LookScene, { type VideoHit } from "../components/LookScene";
 import ProductThumb from "../components/ProductThumb";
 import Sheet from "../components/Sheet";
 import StoryViewer, { storyProducts } from "../components/StoryViewer";
-import LiveTags, { GREEN, shortLabel } from "../components/LiveTags";
+import LiveTags, { shortLabel, tagColor } from "../components/LiveTags";
 import { anchorFor, slotAt, slotForKind } from "../components/Figure";
 import { LOOKS, PRODUCTS, buyUrl, compact, creatorById, eur, lookById, priceLabel, productAtVideo, productById, type Look, type Slot } from "../data/catalog";
 import { useStore } from "../store";
@@ -279,10 +279,11 @@ function VideoCard({ look, active, onSheet, onStory }: { look: Look; active: boo
           {stories.map((id, i) => {
             const sp = productById(id);
             const live = active && liveId === id;
+            const c = tagColor(look, id);
             return (
               <button key={id} onClick={() => onStory(i)} aria-label={`Zoom sur ${sp.name}`}
-                className={`flex items-center rounded-full transition-all duration-300 ${live ? "live-ring bg-black/60 pr-2.5 backdrop-blur" : ""}`}>
-                <span className={`rounded-full p-[2px] ${live ? "" : "bg-gradient-to-tr from-moon via-rose-400 to-moon"}`} style={live ? { background: GREEN } : undefined}>
+                className={`flex items-center rounded-full transition-all duration-300 ${live ? "live-ring bg-black/60 pr-2.5 backdrop-blur" : ""}`} style={{ "--c": c } as React.CSSProperties}>
+                <span className="rounded-full p-[2px]" style={{ background: c }}>
                   <ProductThumb product={sp} color={Object.values(look.outfit).find((o) => o?.productId === id)?.color} className="h-8 w-8 rounded-full border-2 border-ink" />
                 </span>
                 {live && <span className="float-up ml-1.5 whitespace-nowrap text-[11px] font-semibold">{shortLabel(sp)}</span>}

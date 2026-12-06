@@ -275,3 +275,4 @@ Reste à faire : créer les comptes affiliés (Etsy via Awin, Amazon Partenaires
 4. Avis utilisateur : le contour fluo est pixelisé et décalé du vêtement. Contour retiré, masques retirés de l'app (gardés dans l'historique git). Les stories zoom sont gardées.
 5. Tous les tags ont la même couleur (vert). Un toucher sur un tag ouvre la story zoom de ce vêtement.
 6. La bulle photo du produit actif clignote du même vert que son point et affiche « Tee · 23 $ ». Le point n'a plus d'étiquette. Un vêtement caché n'est jamais présenté. Story : cadre et photo dans le même vert.
+7. Une couleur par pièce (veste vert, tee bleu, pantalon rose, baskets jaune) : même couleur pour le point, le cercle de la bulle et le cadre de la story.

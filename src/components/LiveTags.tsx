@@ -23,13 +23,19 @@ const ANCHOR: Partial<Record<GarmentKind, [number, number]>> = {
 
 export const shortLabel = (p: Product) => `${NOUN[p.kind]} · ${Math.round(p.price)} ${p.external ? "$" : "€"}`;
 
-/** Une seule couleur pour tous les tags : le tag dit « ici un article », pas quel type d'article. */
-export const GREEN = "#39ff88";
+/** Une couleur par pièce du look : le point, le cercle de sa bulle photo et le cadre de sa story ont la même. */
+const PALETTE = ["#39ff88", "#3cc8ff", "#ff5fd2", "#ffd23c", "#ff8a3c", "#b18cff"];
+
+/** Couleur d'une pièce : son rang dans les tags du look (stable d'un écran à l'autre). */
+export function tagColor(look: Look, productId: string) {
+  const i = look.tags.findIndex((t) => t.productId === productId);
+  return PALETTE[(i < 0 ? 0 : i) % PALETTE.length];
+}
 const CYCLE_MS = 1600;
 
 /**
- * Tags vivants : un point vert qui clignote suit chaque vêtement, image par image.
- * Un seul tag est actif à la fois : la bulle photo du produit clignote du même vert et le présente.
+ * Tags vivants : un point de couleur qui clignote suit chaque vêtement, image par image. Une couleur par pièce.
+ * Un seul tag est actif à la fois : la bulle photo du produit clignote de la même couleur et le présente.
  * Pas de contour sur le vêtement : le détail se voit dans la story zoom que le tag ouvre.
  */
 export default function LiveTags({ look, host, playing, onPick, onActive }: Props) {
@@ -105,6 +111,7 @@ export default function LiveTags({ look, host, playing, onPick, onActive }: Prop
       {ids.map((id, i) => {
         const p = productById(id);
         const on = id === activeId;
+        const c = tagColor(look, id);
         return (
           <button
             key={id}
@@ -116,8 +123,8 @@ export default function LiveTags({ look, host, playing, onPick, onActive }: Prop
             style={{ opacity: 0 }}
           >
             <span className={`relative -ml-2 -mt-2 block h-4 w-4 transition-transform duration-200 ${on ? "scale-125" : ""}`}>
-              <span className="live-dot absolute inset-0 rounded-full" style={{ background: GREEN }} />
-              <span className="absolute inset-[3px] rounded-full border-2 border-white" style={{ background: GREEN, boxShadow: `0 0 10px ${GREEN}` }} />
+              <span className="live-dot absolute inset-0 rounded-full" style={{ background: c }} />
+              <span className="absolute inset-[3px] rounded-full border-2 border-white" style={{ background: c, boxShadow: `0 0 10px ${c}` }} />
             </span>
           </button>
         );

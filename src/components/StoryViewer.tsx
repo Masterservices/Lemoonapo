@@ -3,7 +3,7 @@ import { ExternalLink, ScanLine, X } from "lucide-react";
 import ProductThumb from "./ProductThumb";
 import { buyUrl, creatorById, priceLabel, productById, zoneAt, type Look } from "../data/catalog";
 import { useStore } from "../store";
-import { GREEN } from "./LiveTags";
+import { tagColor } from "./LiveTags";
 
 interface Props {
   look: Look;
@@ -49,6 +49,7 @@ export default function StoryViewer({ look, start, paused, onClose, onOpen }: Pr
   const p = productById(productId);
   const creator = creatorById(look.creatorId);
   const zones = look.video!.zones!;
+  const color = tagColor(look, productId);
 
   const next = () => (index < ids.length - 1 ? setIndex(index + 1) : onClose());
   const prev = () => setIndex(Math.max(0, index - 1));
@@ -173,11 +174,11 @@ export default function StoryViewer({ look, start, paused, onClose, onOpen }: Pr
         )}
         <div ref={frameRef} className={`pointer-events-none absolute transition-opacity duration-300 ${phase === "scan" ? "opacity-0" : "opacity-100"}`}>
           {["left-0 top-0 border-l-2 border-t-2", "right-0 top-0 border-r-2 border-t-2", "left-0 bottom-0 border-l-2 border-b-2", "right-0 bottom-0 border-r-2 border-b-2"].map((c) => (
-            <span key={c} className={`absolute h-5 w-5 rounded-[3px] ${c}`} style={{ borderColor: GREEN, filter: `drop-shadow(0 0 4px ${GREEN})` }} />
+            <span key={c} className={`absolute h-5 w-5 rounded-[3px] ${c}`} style={{ borderColor: color, filter: `drop-shadow(0 0 4px ${color})` }} />
           ))}
           {phase === "tag" && (
             <span className="float-up absolute -top-8 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold backdrop-blur">
-              <ScanLine size={12} style={{ color: GREEN }} /> {p.name} · {priceLabel(p)}
+              <ScanLine size={12} style={{ color }} /> {p.name} · {priceLabel(p)}
             </span>
           )}
         </div>
@@ -205,7 +206,7 @@ export default function StoryViewer({ look, start, paused, onClose, onOpen }: Pr
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-12">
         {phase === "tag" ? (
           <div className="float-up flex items-center gap-3">
-            <span className="live-ring shrink-0 rounded-2xl p-[2px]" style={{ background: GREEN }}><ProductThumb product={p} className="h-20 w-16 rounded-xl" /></span>
+            <span className="live-ring shrink-0 rounded-2xl p-[2px]" style={{ background: color, "--c": color } as React.CSSProperties}><ProductThumb product={p} className="h-20 w-16 rounded-xl" /></span>
             <div className="min-w-0 flex-1">
               <div className="text-[11px] uppercase tracking-wider text-white/60">{p.external ? `${p.external.platform} · ${p.external.shop}` : p.brand}</div>
               <div className="truncate font-semibold">{p.name}</div>
