@@ -277,3 +277,4 @@ Reste à faire : créer les comptes affiliés (Etsy via Awin, Amazon Partenaires
 6. La bulle photo du produit actif clignote du même vert que son point et affiche « Tee · 23 $ ». Le point n'a plus d'étiquette. Un vêtement caché n'est jamais présenté. Story : cadre et photo dans le même vert.
 7. Une couleur par pièce (veste vert, tee bleu, pantalon rose, baskets jaune) : même couleur pour le point, le cercle de la bulle et le cadre de la story.
 8. Le short enchaîne seul : plan large (4 s), puis les 4 stories zoom (16 s), puis retour au plan large en boucle. Une fois par visite du short. Plus besoin de toucher les bulles.
+9. 5 segments visibles dès le départ : 1 = look complet, 2 à 5 = une pièce chacun. Compteur 2/5 à 5/5. Toucher à gauche sur la 1re pièce : retour au look complet.
