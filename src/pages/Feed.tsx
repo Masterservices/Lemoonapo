@@ -279,13 +279,19 @@ function VideoCard({ look, active, onSheet, onStory, autoStory }: { look: Look; 
         <div className="pulse-ring pointer-events-none absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-moon" style={{ left: `${scan.sx}%`, top: `${scan.sy}%` }} />
       )}
 
-      {/* barre de progression : avec stories, 1 segment pour le look complet + 1 par pièce, visibles dès le départ */}
-      <div className="absolute inset-x-3 top-[max(52px,calc(env(safe-area-inset-top)+44px))] flex gap-1">
-        {[null, ...stories].map((id, i) => (
-          <div key={id ?? "look"} className={`h-0.5 flex-1 overflow-hidden rounded bg-white/20 ${paused ? "paused" : ""}`}>
-            {active && i === 0 && <div className="progress h-full bg-white/90" style={look.video ? { animationDuration: `${look.video.duration}s` } : undefined} />}
+      {/* barre de progression : une barre pour la story globale ; dessous, une barre par pièce, à sa couleur */}
+      <div className="absolute inset-x-3 top-[max(52px,calc(env(safe-area-inset-top)+44px))]">
+        <div className={`h-0.5 overflow-hidden rounded bg-white/20 ${paused ? "paused" : ""}`}>
+          {active && <div className="progress h-full bg-white/90" style={look.video ? { animationDuration: `${look.video.duration}s` } : undefined} />}
+        </div>
+        {stories.length > 0 && (
+          <div className="mt-1 flex gap-1">
+            {stories.map((id) => {
+              const c = tagColor(look, id);
+              return <div key={id} className="h-[3px] flex-1 rounded" style={{ background: `${c}55` }} />;
+            })}
           </div>
-        ))}
+        )}
       </div>
 
       {userPaused && !scan && (

@@ -52,7 +52,7 @@ export default function StoryViewer({ look, start, paused, onClose, onOpen }: Pr
   const color = tagColor(look, productId);
 
   const next = () => (index < ids.length - 1 ? setIndex(index + 1) : onClose());
-  // avant la 1re pièce : retour au look complet (segment 1)
+  // avant la 1re pièce : retour à la story globale (le short)
   const prev = () => (index > 0 ? setIndex(index - 1) : onClose());
 
   // nouvelle story : la vidéo repart de zéro, vue large
@@ -187,20 +187,23 @@ export default function StoryViewer({ look, start, paused, onClose, onOpen }: Pr
 
       {/* haut : une barre par article, auteur, fermer */}
       <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent px-3 pb-6 pt-[max(10px,env(safe-area-inset-top))]">
-        <div className="flex gap-1">
-          {/* segment 1 = le look complet, déjà vu */}
-          <div className="h-0.5 flex-1 rounded bg-white" />
-          {ids.map((id, i) => (
-            <div key={id} className="h-0.5 flex-1 overflow-hidden rounded bg-white/30">
-              {i < index && <div className="h-full bg-white" />}
-              {i === index && <div ref={barRef} className="h-full origin-left bg-white" style={{ transform: "scaleX(0)" }} />}
-            </div>
-          ))}
+        {/* story globale (le short), déjà vue ; dessous, une barre par pièce, à sa couleur */}
+        <div className="h-0.5 rounded bg-white" />
+        <div className="mt-1 flex gap-1">
+          {ids.map((id, i) => {
+            const c = tagColor(look, id);
+            return (
+              <div key={id} className="h-[3px] flex-1 overflow-hidden rounded" style={{ background: `${c}55` }}>
+                {i < index && <div className="h-full" style={{ background: c }} />}
+                {i === index && <div ref={barRef} className="h-full origin-left" style={{ background: c, transform: "scaleX(0)" }} />}
+              </div>
+            );
+          })}
         </div>
         <div className="mt-2 flex items-center gap-2 text-sm">
           <span className="grid h-8 w-8 place-items-center rounded-full border-2 border-moon text-sm font-bold text-ink" style={{ background: creator.color }}>{creator.name[0]}</span>
           <span className="font-semibold">{creator.handle}</span>
-          <span className="text-white/60">{index + 2}/{ids.length + 1}</span>
+          <span className="text-white/60">Zoom {index + 1}/{ids.length}</span>
           <button onClick={onClose} aria-label="Fermer les stories" className="pointer-events-auto ml-auto grid h-8 w-8 place-items-center rounded-full bg-black/30"><X size={18} /></button>
         </div>
       </div>

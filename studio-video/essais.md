@@ -278,3 +278,4 @@ Reste à faire : créer les comptes affiliés (Etsy via Awin, Amazon Partenaires
 7. Une couleur par pièce (veste vert, tee bleu, pantalon rose, baskets jaune) : même couleur pour le point, le cercle de la bulle et le cadre de la story.
 8. Le short enchaîne seul : plan large (4 s), puis les 4 stories zoom (16 s), puis retour au plan large en boucle. Une fois par visite du short. Plus besoin de toucher les bulles.
 9. 5 segments visibles dès le départ : 1 = look complet, 2 à 5 = une pièce chacun. Compteur 2/5 à 5/5. Toucher à gauche sur la 1re pièce : retour au look complet.
+10. Retour à une barre globale (le short). Dessous : 4 barres fines, une par pièce, à sa couleur ; la barre de la pièce en cours se remplit pendant son zoom.
