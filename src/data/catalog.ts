@@ -614,7 +614,8 @@ function b3Zones(): VideoZoneFrame[] {
       ["p-mocassin-noir", ...s],
       ["p-maille-creme", ...m],
       ["p-pantalon-encre", ...p],
-      ["p-trench-sable", ...j],
+      // ourlet du trench : +9 points, le pan ouvert descend sous l'ourlet relevé
+      ["p-trench-sable", j[0], j[1], j[2], Math.min(100, j[3] + 9)],
     ] as VideoBox[],
   }));
 }

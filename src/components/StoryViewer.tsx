@@ -123,7 +123,7 @@ export default function StoryViewer({ look, start, paused, onClose, onOpen }: Pr
         const l = Math.max(m, bx * c.s + c.tx - pad);
         const tp = Math.max(108, by * c.s + c.ty - pad); // sous l'en-tête : l'étiquette du cadre reste lisible
         const r = Math.min(W - m, (bx + bw) * c.s + c.tx + pad);
-        const b = Math.min(H - 190, (by + bh) * c.s + c.ty + pad); // au-dessus du panneau produit
+        const b = Math.min(H - 160, (by + bh) * c.s + c.ty + pad + 10); // sous l'ourlet, au-dessus du panneau produit
         f.style.left = `${l}px`;
         f.style.top = `${tp}px`;
         f.style.width = `${Math.max(0, r - l)}px`;
