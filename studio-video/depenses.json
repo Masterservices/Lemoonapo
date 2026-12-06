@@ -154,6 +154,34 @@
       "prediction_id": null,
       "url_sortie": null,
       "sortie": "public/videos/a1-mask-*.mp4"
+    },
+    {
+      "plan": "trench-direct",
+      "modele": "seedance-2.5",
+      "slug": "bytedance/seedance-2.5",
+      "duree_s": 4,
+      "url_sortie": null,
+      "date": "2026-12-06T07:45:00Z",
+      "etape": "vidéo avec photo de référence",
+      "variante": 1,
+      "cout_estime_usd": 0.0,
+      "statut": "failed (photo refusée : personne réelle, 3,6 s)",
+      "prediction_id": "t4r5mb9r4srmy0d29989q18z44",
+      "sortie": null
+    },
+    {
+      "plan": "trench-direct",
+      "modele": "seedance-2.5",
+      "slug": "bytedance/seedance-2.5",
+      "duree_s": 4,
+      "url_sortie": null,
+      "date": "2026-12-06T07:46:00Z",
+      "etape": "vidéo texte seul",
+      "variante": 2,
+      "cout_estime_usd": 0.925,
+      "statut": "succeeded",
+      "prediction_id": "m8d77jbjg9rmr0d29988k4erhm",
+      "sortie": "public/videos/b3-trench.mp4"
     }
   ]
 }
