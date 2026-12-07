@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { priceText } from "../lib/prices";
 import { productById, visibleAt, zoneAt, type GarmentKind, type Look, type Product } from "../data/catalog";
 
 interface Props {
@@ -21,7 +22,7 @@ const ANCHOR: Partial<Record<GarmentKind, [number, number]>> = {
   jacket: [0.2, 0.45], tee: [0.5, 0.4], pants: [0.5, 0.3], sneakers: [0.5, 0.5],
 };
 
-export const shortLabel = (p: Product) => `${NOUN[p.kind]} · ${Math.round(p.price)} ${p.external ? "$" : "€"}`;
+export const shortLabel = (p: Product) => `${NOUN[p.kind]} · ${p.external ? priceText(p, true) : `${Math.round(p.price)} €`}`;
 
 /** Une couleur par pièce du look : le point, le cercle de sa bulle photo et le cadre de sa story ont la même. */
 const PALETTE = ["#39ff88", "#3cc8ff", "#ff5fd2", "#ffd23c", "#ff8a3c", "#b18cff"];

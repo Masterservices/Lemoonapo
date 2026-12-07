@@ -1,0 +1,54 @@
+{
+  "_lire": "Prix des articles affiliés, PAR PAYS, sans conversion : Etsy et Amazon affichent un prix différent selon le pays de l'acheteur. Un relevé = le prix lu sur la plateforme vue depuis ce pays. Mis à jour par scripts/verifier-prix.mjs.",
+  "regles": {
+    "joursValide": 7,
+    "joursMasque": 30,
+    "ecartAlerte": 0.1
+  },
+  "articles": {
+    "x-chore-olive": {
+      "plateforme": "Etsy",
+      "disponible": true,
+      "releves": {
+        "US": {
+          "devise": "USD",
+          "montant": 101.8,
+          "date": "2026-12-05"
+        }
+      }
+    },
+    "x-tee-lineart": {
+      "plateforme": "Etsy",
+      "disponible": true,
+      "releves": {
+        "US": {
+          "devise": "USD",
+          "montant": 23.06,
+          "date": "2026-12-05"
+        }
+      }
+    },
+    "x-pantalon-brun": {
+      "plateforme": "Amazon",
+      "disponible": true,
+      "releves": {
+        "US": {
+          "devise": "USD",
+          "montant": 29.99,
+          "date": "2026-12-05"
+        }
+      }
+    },
+    "x-club-c": {
+      "plateforme": "Amazon",
+      "disponible": true,
+      "releves": {
+        "US": {
+          "devise": "USD",
+          "montant": 84.95,
+          "date": "2026-12-05"
+        }
+      }
+    }
+  }
+}

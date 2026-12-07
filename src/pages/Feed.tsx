@@ -7,6 +7,7 @@ import Sheet from "../components/Sheet";
 import StoryViewer, { storyProducts } from "../components/StoryViewer";
 import LiveTags, { shortLabel, tagColor } from "../components/LiveTags";
 import { Wordmark } from "../components/Brand";
+import { priceNote, totalText } from "../lib/prices";
 import { anchorFor, slotAt, slotForKind } from "../components/Figure";
 import { LOOKS, PRODUCTS, buyUrl, compact, creatorById, eur, lookById, priceLabel, productAtVideo, productById, type Look, type Slot } from "../data/catalog";
 import { useStore } from "../store";
@@ -667,7 +668,7 @@ function ExternalSheet({ productId, lookId, onSwitch }: { productId: string; loo
         <ExternalLink size={18} /> Acheter sur {x.platform}
       </button>
       <p className="text-[11px] leading-snug text-white/50">
-        Lien affilié : si vous achetez, Lemoon et le créateur touchent une commission, sans surcoût pour vous. Prix relevé le 5 déc. 2026 ; le prix final est celui de {x.platform}.
+        Lien affilié : si vous achetez, Lemoon et le créateur touchent une commission, sans surcoût pour vous. {priceNote(p)}
         {!x.affiliateUrl && " Démo : le compte affilié n'est pas encore activé, le bouton ouvre la fiche normale."}
       </p>
       {others.length > 0 && (
@@ -692,9 +693,8 @@ function ShopLook({ lookId, onPick }: { lookId: string; onPick: (productId: stri
   const store = useStore();
   const look = lookById(lookId);
   const items = look.tags.map((t) => productById(t.productId));
-  const total = Math.round(items.reduce((a, p) => a + p.price, 0) * 100) / 100;
-  // même devise pour tout le look : on formate le total comme le premier article
-  const totalLabel = priceLabel({ ...items[0], price: total });
+  // total dans la devise du pays, seulement si chaque prix est relevé pour ce pays (aucune conversion)
+  const totalLabel = items.some((p) => p.external) ? totalText(items) : priceLabel({ ...items[0], price: items.reduce((a, p) => a + p.price, 0) });
   return (
     <div className="grid gap-3">
       {look.tags.map((t) => {

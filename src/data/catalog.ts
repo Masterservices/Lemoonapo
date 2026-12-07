@@ -1,3 +1,5 @@
+import { localUrl, priceText } from "../lib/prices";
+
 // Données fictives du POC. Aucun produit, aucune marque et aucun créateur ne sont réels.
 
 export type GarmentKind = "tee" | "hoodie" | "jacket" | "crop" | "pants" | "skirt" | "dress" | "sneakers";
@@ -54,14 +56,11 @@ export interface ExternalListing {
   details: string[];
 }
 
-/** Prix affiché, dans la devise de la plateforme pour un article externe. */
-export const priceLabel = (p: Product) =>
-  p.external
-    ? p.price.toLocaleString("fr-FR", { style: "currency", currency: p.external.currency, maximumFractionDigits: 2 })
-    : eur(p.price);
+/** Prix affiché. Article externe : le prix relevé pour le pays de l'utilisateur, sans conversion (src/lib/prices.ts). */
+export const priceLabel = (p: Product) => (p.external ? priceText(p) : eur(p.price));
 
-/** Lien d'achat d'un article externe : le lien affilié s'il existe. */
-export const buyUrl = (p: Product) => p.external?.affiliateUrl || p.external?.url || "";
+/** Lien d'achat d'un article externe : le lien affilié s'il existe, sinon la fiche sur le site du pays. */
+export const buyUrl = (p: Product) => localUrl(p);
 
 export interface Creator {
   id: string;
